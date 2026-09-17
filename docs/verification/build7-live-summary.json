@@ -1,0 +1,45 @@
+{
+  "verifiedAt": "2026-09-16",
+  "version": "0.9.0+7",
+  "environment": "emulator-5554; normal debug app",
+  "authoritativeVectors": {
+    "passed": 16,
+    "total": 16,
+    "tolerance": 0.00001,
+    "maxAbsoluteError": 4.900253377854895e-7
+  },
+  "latestChecks": {
+    "analyzer": "No issues found",
+    "flutterPassed": 384,
+    "reviewConfigurationPassed": 1
+  },
+  "earlierUnchangedBuild7Checks": {
+    "verifiedAt": "2026-09-15",
+    "firestorePassed": 53,
+    "mapsJavaScriptPassed": 4,
+    "nativePassed": 19,
+    "nativeMapsIncluded": 2
+  },
+  "liveQA": {
+    "syntheticChildOnly": true,
+    "completedScreenings": 2,
+    "severeDomainsObserved": [
+      "Social",
+      "Motor"
+    ],
+    "draftColdResumePassed": true,
+    "firstReturnLandingRefreshPassed": true,
+    "serverResultReloadPassed": true,
+    "finalReloadRepeatedInference": false,
+    "pdfGenerationAndExtractedTextPassed": true,
+    "editNameDOBGenderPassed": true,
+    "photoAddReplaceRemovePassed": true,
+    "signedInColdLaunches": 3,
+    "startupTimeouts": 0,
+    "preExistingChildUnmodified": true
+  },
+  "finalNamedClientReviewArtifactCreated": false,
+  "physicalDeviceTested": false,
+  "facialInferenceEnabled": false,
+  "clinicalAccuracyClaimed": false
+}

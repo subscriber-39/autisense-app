@@ -1,0 +1,339 @@
+import '../../widgets/cards/metric_card.dart';
+import '../../widgets/cards/glass_card.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:autism_care_app/core/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+
+import '../../state/app_state.dart';
+import '../../widgets/info_card.dart';
+import '../../widgets/primary_button.dart';
+import '../screening/screening_history.dart';
+import '../../support/widgets/support_scope.dart';
+import '../../support/services/progress_service.dart';
+import '../../support/services/report_service.dart';
+import '../../support/screens/exercise_screen.dart';
+import '../../ai/models/ml_screening_result.dart';
+
+class ProgressScreen extends StatefulWidget {
+  const ProgressScreen({super.key, this.onNavigate});
+  final ValueChanged<int>? onNavigate;
+  @override
+  State<ProgressScreen> createState() => _ProgressScreenState();
+}
+
+class _ProgressScreenState extends State<ProgressScreen> {
+  bool exporting = false;
+  String? exportError;
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context), c = SupportScope.of(context);
+    if (c == null) {
+      return const ScreenContent(
+        children: [
+          InfoCard(
+            title: 'No child selected',
+            message: 'Register or select your child on Home to view progress.',
+          ),
+        ],
+      );
+    }
+    final data = c.data,
+        now = DateTime.now(),
+        last = data.assessments.lastOrNull;
+    final cycle = data.latest;
+    final scheduled =
+        cycle?.schedule.fold<int>(0, (sum, day) => sum + day.length) ?? 0;
+    final completed = cycle == null
+        ? 0
+        : (data.days[cycle.cycleId]?.values.fold<int>(
+                0,
+                (sum, day) => sum + day.completions.length,
+              ) ??
+              0);
+    final completion = scheduled == 0
+        ? 0.0
+        : (completed / scheduled).clamp(0.0, 1.0);
+    final first = app.sessions.isEmpty
+        ? null
+        : app.sessions
+              .map((s) => s.startedAt)
+              .reduce((a, b) => a.isBefore(b) ? a : b);
+    return ScreenContent(
+      children: [
+        AppText(
+          'Progress for ${app.selectedChild!.fullName}',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const AppText(
+          'Activity records and reflections help you track participation. They do not measure clinical improvement.',
+        ),
+        if (c.loading) const LinearProgressIndicator(),
+        if (c.error != null)
+          InfoCard(
+            title: 'Progress unavailable',
+            message: c.error!,
+            child: TextButton(onPressed: c.load, child: const AppText('Retry')),
+          ),
+        if (data.fromCache)
+          const AppText('Showing saved records. Connect to the internet to check for updates.'),
+        LayoutBuilder(
+          builder: (context, box) => Wrap(
+            spacing: 12,
+            children: [
+              for (final metric in [
+                (
+                  context.number(data.totalExercises),
+                  'Activities completed',
+                  LucideIcons.circleCheck,
+                ),
+                (
+                  context.number(ProgressService().streak(data, now)),
+                  'Current streak',
+                  LucideIcons.flame,
+                ),
+                (
+                  context.number(data.assessments.length),
+                  'Assessments',
+                  LucideIcons.clipboardList,
+                ),
+                (
+                  first == null
+                      ? '—'
+                      : context.number(
+                          DateUtils.dateOnly(now)
+                              .difference(DateUtils.dateOnly(first))
+                              .inDays,
+                        ),
+                  'Days since screening',
+                  LucideIcons.calendarDays,
+                ),
+              ])
+                SizedBox(
+                  width: MediaQuery.textScalerOf(context).scale(14) > 21
+                      ? box.maxWidth
+                      : (box.maxWidth - 12) / 2,
+                  child: MetricCard(
+                    value: metric.$1,
+                    label: metric.$2,
+                    icon: metric.$3,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        PrimaryButton(
+          label: 'Daily Exercises',
+          onPressed: () => openExercises(context),
+        ),
+        AppText(
+          'Assessment score over time',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        if (data.assessments.isEmpty)
+          const AppText('Complete a cycle reflection to see a chart.')
+        else ...[
+          GlassCard(
+            child: SizedBox(
+              height: 180,
+              child: CustomPaint(
+                painter: _ScoreChart(
+                  data.assessments.map((a) => a.total.toDouble()).toList(),
+                  Theme.of(context).colorScheme.secondary,
+                  Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          for (final a in data.assessments)
+            AppText(
+              '${a.createdAt.toLocal().toString().split(' ').first}: ${a.total}/30 (${a.version})',
+            ),
+        ],
+        if (last != null) ...[
+          const SizedBox(height: 16),
+          AppText(
+            'Latest domain scores',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          for (final e in last.domains.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText('${e.key}: ${e.value}/6'),
+                  LinearProgressIndicator(
+                    value: e.value / 6,
+                    semanticsLabel: e.key,
+                  ),
+                ],
+              ),
+            ),
+        ],
+        const SizedBox(height: 16),
+        AppText('Milestones', style: Theme.of(context).textTheme.titleLarge),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final milestone in ProgressService().milestones(data, now))
+              Chip(label: AppText(milestone)),
+          ],
+        ),
+        if (ProgressService().milestones(data, now).isEmpty)
+          const AppText(
+            'Your milestones will appear as activity records accumulate.',
+          ),
+        if (data.latest != null) ...[
+          const AppText('Latest cycle activity'),
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText(
+                  'Cycle completion: ${context.number((completion * 100).round())}%',
+                ),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: completion,
+                  semanticsLabel: context.tr('Latest cycle activity'),
+                ),
+              ],
+            ),
+          ),
+          Wrap(
+            spacing: 4,
+            children: [
+              for (var d = 1; d <= 15; d++)
+                Chip(
+                  label: AppText('$d'),
+                  avatar: Icon(
+                    data.days[data.latest!.cycleId]?[d]?.complete(
+                              data.latest!.schedule[d - 1].length,
+                            ) ==
+                            true
+                        ? LucideIcons.check
+                        : LucideIcons.circle,
+                    size: 15,
+                  ),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        ScreeningHistory(onNavigate: widget.onNavigate),
+        const InfoCard(
+          title: 'Private report export',
+          message: 'A report includes this child’s screening and activity records. It is generated on-device only when you choose Export. Review the share destination before sending.',
+        ),
+        if (exportError != null) AppText(exportError!),
+        if (Localizations.localeOf(context).languageCode == 'ur')
+          const AppText(
+            'PDF reports currently use English. Urdu names are preserved; Urdu report layout is awaiting review.',
+          ),
+        PrimaryButton(
+          label: 'Export screening and progress PDF',
+          loading: exporting,
+          onPressed: app.loadingSessions || c.loading
+              ? null
+              : () async {
+                  final child = app.selectedChild!,
+                      sessions = List.of(app.sessions),
+                      uid = app.user!.uid;
+                  setState(() {
+                    exporting = true;
+                    exportError = null;
+                  });
+                  try {
+                    final loaded = await Future.wait(
+                      sessions
+                          .where((s) => s.isComplete)
+                          .map(app.store.loadMLResult),
+                    ).timeout(const Duration(seconds: 15));
+                    final results = loaded
+                        .whereType<MLScreeningResult>()
+                        .toList();
+                    if (!mounted ||
+                        app.user?.uid != uid ||
+                        app.selectedChild?.id != child.id) {
+                      return;
+                    }
+                    await ReportService()
+                        .share(
+                          CareReport(
+                            childName: child.fullName,
+                            screenings: sessions,
+                            support: data,
+                            createdAt: now,
+                            results: results,
+                          ),
+                          isAuthorized: () =>
+                              mounted &&
+                              app.user?.uid == uid &&
+                              app.selectedChild?.id == child.id,
+                        )
+                        .timeout(const Duration(seconds: 30));
+                  } catch (_) {
+                    if (mounted) {
+                      setState(
+                        () => exportError = 'Report generation or sharing failed. Check your connection and retry.',
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => exporting = false);
+                  }
+                },
+        ),
+      ],
+    );
+  }
+}
+
+class _ScoreChart extends CustomPainter {
+  _ScoreChart(this.values, this.color, this.axisColor);
+  final Color color, axisColor;
+  final List<double> values;
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final score in [0, 15, 30]) {
+      final y = size.height - 22 - score / 30 * (size.height - 38);
+      canvas.drawLine(
+        Offset(30, y),
+        Offset(size.width - 8, y),
+        Paint()..color = axisColor.withValues(alpha: .15),
+      );
+      final label = TextPainter(
+        text: TextSpan(
+          text: '$score',
+          style: TextStyle(fontSize: 11, color: axisColor, fontFamily: 'Inter'),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      label.paint(canvas, Offset(0, y - 7));
+    }
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+    final path = Path();
+    for (var i = 0; i < values.length; i++) {
+      final x =
+              30 +
+              (values.length == 1 ? 0 : i / (values.length - 1)) *
+                  (size.width - 38),
+          y = size.height - 22 - values[i] / 30 * (size.height - 38);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+      canvas.drawCircle(Offset(x, y), 4, Paint()..color = color);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScoreChart old) =>
+      old.values != values || old.color != color || old.axisColor != axisColor;
+}

@@ -1,0 +1,18 @@
+{
+  "verifiedAt": "2026-09-16T12:24:59.625Z",
+  "version": "0.9.0+7",
+  "clean": true,
+  "pubGet": true,
+  "analyzer": "No issues found",
+  "flutterPassed": 384,
+  "reviewConfigurationPassed": 1,
+  "firestorePassed": 53,
+  "mapsJavaScriptPassed": 4,
+  "nativePassed": 19,
+  "nativeMapsIncluded": 2,
+  "authoritativeVectorsPassed": 16,
+  "authoritativeTolerance": 0.00001,
+  "nativeSkips": 0,
+  "sourceChanges": [],
+  "rulesDeploymentPerformed": false
+}

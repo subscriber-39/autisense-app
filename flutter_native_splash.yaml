@@ -1,0 +1,9 @@
+flutter_native_splash:
+  color: '#F7F7F7'
+  image: assets/branding/autisense_splash.png
+  android: true
+  ios: true
+  web: false
+  android_12:
+    color: '#F7F7F7'
+    image: assets/branding/autisense_splash.png

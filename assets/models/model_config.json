@@ -1,0 +1,21 @@
+{
+  "questionnaire": {
+    "enabled": false,
+    "modelName": "",
+    "version": "",
+    "metadataVersion": "",
+    "questionnaireVersion": "autisense_screening_10x4_v1",
+    "inputShape": [],
+    "inputType": "",
+    "outputShape": [],
+    "outputType": "",
+    "featureOrder": [],
+    "questionTexts": [],
+    "yesValue": null,
+    "noValue": null,
+    "outputLabels": [],
+    "outputInterpretation": "",
+    "decisionRule": "",
+    "validationVectors": []
+  }
+}

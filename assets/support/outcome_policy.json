@@ -1,0 +1,1 @@
+{"enabled":false,"approvalStatus":"pending supervisor approval","version":"","improvedMinPercent":null,"stableMinPercent":null,"srsWording":{"improved":"increase >=15%","stable":"within 15% of previous score","noImprovement":"decreased or change below 5%"},"developmentAssumption":{"improvedMinPercent":15,"stableMinPercent":5}}

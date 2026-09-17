@@ -1,0 +1,108 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://maps.gstatic.com; style-src 'unsafe-inline' https://fonts.googleapis.com; img-src data: https:; font-src https://fonts.gstatic.com; connect-src https://*.googleapis.com https://*.gstatic.com https://*.google.com; worker-src blob:; frame-src https://*.google.com;">
+<style>html,body,#map{height:100%;margin:0;padding:0}body{background:#F5F7FB}</style>
+</head><body><div id="map"></div><script>
+'use strict';
+// Replaced in memory only. Never save the populated HTML or print this config.
+const config = __AUTISENSE_CONFIG__;
+document.body.style.background = config.dark ? '#172033' : '#F5F7FB';
+// SDK errors may include the script URL/key. Only fixed event codes cross the bridge.
+for (const level of ['log','info','debug','warn','error']) console[level] = () => {};
+const send = (type, id) => AutiSenseMap.postMessage(JSON.stringify({type, id}));
+send('stage', 'bridge');
+let map, markers = new Map(), userMarker, latest, selected, resultKey = '';
+window.gm_authFailure = () => send('error', 'auth');
+// Only failures in our map/scene or the official auth callback are fatal.
+// Unrelated SDK telemetry errors must not tear down an already usable map.
+window.selectPlace = id => {
+  const marker = markers.get(id);
+  if (!marker) return;
+  selected = id;
+  for (const [key, m] of markers) {
+    m.content = new google.maps.marker.PinElement({
+      background: key === id ? '#315EFB' : '#1F4E6E',
+      borderColor: '#FFFFFF', glyphColor: '#FFFFFF',
+      scale: key === id ? 1.2 : 1,
+    }).element;
+    m.zIndex = key === id ? 10 : 1;
+  }
+  if (config.reducedMotion) map.setCenter(marker.position);
+  else map.panTo(marker.position);
+};
+window.updateScene = scene => {
+  try {
+  latest = scene;
+  if (!map) return;
+  const nextKey = JSON.stringify([scene.places, scene.position]);
+  if (nextKey !== resultKey) {
+    resultKey = nextKey;
+    for (const marker of markers.values()) marker.map = null;
+    markers.clear();
+    selected = null;
+    if (userMarker) userMarker.map = null;
+    const bounds = new google.maps.LatLngBounds();
+    if (scene.position) {
+      userMarker = new google.maps.marker.AdvancedMarkerElement({
+        map, position: scene.position, title: config.locationLabel,
+        content: new google.maps.marker.PinElement({
+          background: '#00897B', borderColor: '#FFFFFF', glyphText: '●',
+        }).element,
+      });
+      bounds.extend(scene.position);
+    }
+    for (const place of scene.places) {
+      const marker = new google.maps.marker.AdvancedMarkerElement({
+        map, position: {lat: place.lat, lng: place.lng}, title: place.name,
+        gmpClickable: true,
+        content: new google.maps.marker.PinElement({background: '#1F4E6E', borderColor: '#FFFFFF', glyphColor: '#FFFFFF'}).element,
+      });
+      marker.addListener('click', () => { window.selectPlace(place.id); send('select', place.id); });
+      markers.set(place.id, marker);
+      bounds.extend(marker.position);
+    }
+    if (!bounds.isEmpty()) {
+      if (config.reducedMotion) {
+        const ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
+        const mercator = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+        const longitudeSpan = ((ne.lng() - sw.lng()) + 360) % 360;
+        const latitudeFraction = Math.abs(mercator(Math.min(85, ne.lat())) - mercator(Math.max(-85, sw.lat()))) / (2 * Math.PI);
+        const box = document.getElementById('map');
+        const zoom = Math.min(15, Math.log2((box.clientWidth - 64) / 256 / Math.max(longitudeSpan / 360, 0.00001)),
+          Math.log2((box.clientHeight - 64) / 256 / Math.max(latitudeFraction, 0.00001)));
+        map.moveCamera({center: bounds.getCenter(), zoom: Math.max(1, Math.floor(zoom))});
+      } else {
+        map.fitBounds(bounds, 32);
+        google.maps.event.addListenerOnce(map, 'idle', () => { if (map.getZoom() > 15) map.setZoom(15); });
+      }
+    }
+  }
+  if (scene.selected && scene.selected !== selected) window.selectPlace(scene.selected);
+  } catch (_) { send('error', 'scene'); }
+};
+window.initAutiSenseMap = async () => {
+  send('stage', 'script-loaded');
+  try {
+    await google.maps.importLibrary('marker');
+    send('stage', 'marker-ready');
+    map = new google.maps.Map(document.getElementById('map'), {
+      center: {lat: 0, lng: 0}, zoom: 2, mapId: 'DEMO_MAP_ID',
+      colorScheme: config.dark ? 'DARK' : 'LIGHT',
+      mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
+      zoomControl: true, gestureHandling: 'greedy', clickableIcons: false,
+    });
+    send('stage', 'map-created');
+    google.maps.event.addListenerOnce(map, 'tilesloaded', () => send('ready'));
+    if (latest) window.updateScene(latest);
+  } catch (_) { send('error', 'initialization'); }
+};
+const script = document.createElement('script');
+script.src = 'https://maps.googleapis.com/maps/api/js?' + new URLSearchParams({
+  key: config.key, callback: 'initAutiSenseMap', loading: 'async', v: 'weekly',
+  language: config.language,
+});
+script.onerror = () => send('error', 'script');
+document.head.append(script);
+send('stage', 'script-request');
+</script></body></html>

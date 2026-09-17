@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "639237700739",
+    "project_id": "autism-care-app-a7c34",
+    "storage_bucket": "autism-care-app-a7c34.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:639237700739:android:a54bc978ee99a3d42a2fb6",
+        "android_client_info": {
+          "package_name": "com.example.autism_care_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDs0nknehY9IC6HUkSbyuNRCwWete5Rc28"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

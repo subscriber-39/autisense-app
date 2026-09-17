@@ -1,0 +1,2595 @@
+{
+  "questionnaireVersion": "autisense_screening_10x4_v1",
+  "encodingStatus": "hypotheses only; training metadata not supplied",
+  "activationEnabled": false,
+  "domains": {
+    "social": {
+      "sha256": "251d05901e580d7f45c4c7a16458744fd57b002e67b57f9c5be06c4e2cd6e19f",
+      "input": {
+        "name": "serving_default_questionnaire_input:0",
+        "shape": [
+          1,
+          11
+        ],
+        "dtype": "float32"
+      },
+      "output": {
+        "name": "PartitionedCall:0",
+        "shape": [
+          1,
+          4
+        ],
+        "dtype": "float32"
+      },
+      "hypothesisYes1No0": {
+        "tested": 1024,
+        "matched": 1024,
+        "bestClassIndexOrders": [
+          [
+            "Low",
+            "Mild",
+            "Moderate",
+            "Severe"
+          ]
+        ],
+        "mappingProvenForHypothesis": true,
+        "mismatches": [],
+        "repeatedIdentically": 1024,
+        "boundaries": [
+          {
+            "mask": 767,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              false,
+              true
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "riskScore": 0,
+            "expected": "Low",
+            "output": [
+              0.9978552460670471,
+              0.0010358275612816215,
+              0.000640682119410485,
+              0.00046822105650790036
+            ],
+            "index": 0
+          },
+          {
+            "mask": 127,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              2.0
+            ],
+            "riskScore": 2,
+            "expected": "Low",
+            "output": [
+              0.9978417158126831,
+              0.0010358134750276804,
+              0.000654271338135004,
+              0.0004682147118728608
+            ],
+            "index": 0
+          },
+          {
+            "mask": 63,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              3.0
+            ],
+            "riskScore": 3,
+            "expected": "Mild",
+            "output": [
+              0.0009051006636582315,
+              0.996972918510437,
+              0.0012404870940372348,
+              0.0008814475731924176
+            ],
+            "index": 1
+          },
+          {
+            "mask": 15,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.0
+            ],
+            "riskScore": 5,
+            "expected": "Mild",
+            "output": [
+              0.000713591231033206,
+              0.9975994229316711,
+              0.0009920373558998108,
+              0.0006949427770450711
+            ],
+            "index": 1
+          },
+          {
+            "mask": 7,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.0
+            ],
+            "riskScore": 6,
+            "expected": "Moderate",
+            "output": [
+              0.0006958896410651505,
+              0.0009045366896316409,
+              0.9977218508720398,
+              0.0006777044618502259
+            ],
+            "index": 2
+          },
+          {
+            "mask": 3,
+            "yesAnswers": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              7.0
+            ],
+            "riskScore": 7,
+            "expected": "Moderate",
+            "output": [
+              0.0008726270752958953,
+              0.0011342649813741446,
+              0.9971433281898499,
+              0.0008498230599798262
+            ],
+            "index": 2
+          },
+          {
+            "mask": 1,
+            "yesAnswers": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              8.0
+            ],
+            "riskScore": 8,
+            "expected": "Severe",
+            "output": [
+              0.0004666635359171778,
+              0.0006065819761715829,
+              0.0010504962410777807,
+              0.9978762865066528
+            ],
+            "index": 3
+          },
+          {
+            "mask": 256,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              10.0
+            ],
+            "riskScore": 10,
+            "expected": "Severe",
+            "output": [
+              0.00046665308764204383,
+              0.0006065683555789292,
+              0.0010728666093200445,
+              0.9978539347648621
+            ],
+            "index": 3
+          }
+        ]
+      },
+      "hypothesisYes0No1": {
+        "tested": 1024,
+        "matched": 1024,
+        "bestClassIndexOrders": [
+          [
+            "Low",
+            "Mild",
+            "Moderate",
+            "Severe"
+          ]
+        ],
+        "mappingProvenForHypothesis": true,
+        "mismatches": [],
+        "repeatedIdentically": 1024,
+        "boundaries": [
+          {
+            "mask": 767,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              false,
+              true
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            "riskScore": 0,
+            "expected": "Low",
+            "output": [
+              0.9977986216545105,
+              0.0010357687715440989,
+              0.0006974042044021189,
+              0.00046819448471069336
+            ],
+            "index": 0
+          },
+          {
+            "mask": 127,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              2.0
+            ],
+            "riskScore": 2,
+            "expected": "Low",
+            "output": [
+              0.9978131055831909,
+              0.0010357837891206145,
+              0.0006829201010987163,
+              0.00046820129500702024
+            ],
+            "index": 0
+          },
+          {
+            "mask": 63,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              3.0
+            ],
+            "riskScore": 3,
+            "expected": "Mild",
+            "output": [
+              0.000905068009160459,
+              0.9969369173049927,
+              0.0012765428982675076,
+              0.000881415733601898
+            ],
+            "index": 1
+          },
+          {
+            "mask": 15,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              5.0
+            ],
+            "riskScore": 5,
+            "expected": "Mild",
+            "output": [
+              0.0007135910564102232,
+              0.997599184513092,
+              0.0009922481840476394,
+              0.0006949426606297493
+            ],
+            "index": 1
+          },
+          {
+            "mask": 7,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              6.0
+            ],
+            "riskScore": 6,
+            "expected": "Moderate",
+            "output": [
+              0.0007057234761305153,
+              0.0009173190919682384,
+              0.9976896047592163,
+              0.0006872814265079796
+            ],
+            "index": 2
+          },
+          {
+            "mask": 3,
+            "yesAnswers": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              7.0
+            ],
+            "riskScore": 7,
+            "expected": "Moderate",
+            "output": [
+              0.000897663296200335,
+              0.001166807604022324,
+              0.9970613121986389,
+              0.0008742049685679376
+            ],
+            "index": 2
+          },
+          {
+            "mask": 1,
+            "yesAnswers": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              8.0
+            ],
+            "riskScore": 8,
+            "expected": "Severe",
+            "output": [
+              0.00046668402501381934,
+              0.0006066085770726204,
+              0.0010066281538456678,
+              0.9979200959205627
+            ],
+            "index": 3
+          },
+          {
+            "mask": 256,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              true,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              10.0
+            ],
+            "riskScore": 10,
+            "expected": "Severe",
+            "output": [
+              0.00046669383300468326,
+              0.0006066213245503604,
+              0.0009856371907517314,
+              0.9979410767555237
+            ],
+            "index": 3
+          }
+        ]
+      },
+      "elapsedMs": 1470,
+      "interpreterClosed": true
+    },
+    "speech": {
+      "sha256": "734e585dcff3a29e9e3af747d4e1a9febb58df13e65e47b2ffb98dc7562ba321",
+      "input": {
+        "name": "serving_default_questionnaire_input:0",
+        "shape": [
+          1,
+          11
+        ],
+        "dtype": "float32"
+      },
+      "output": {
+        "name": "PartitionedCall:0",
+        "shape": [
+          1,
+          4
+        ],
+        "dtype": "float32"
+      },
+      "hypothesisYes1No0": {
+        "tested": 1024,
+        "matched": 1024,
+        "bestClassIndexOrders": [
+          [
+            "Low",
+            "Mild",
+            "Moderate",
+            "Severe"
+          ]
+        ],
+        "mappingProvenForHypothesis": true,
+        "mismatches": [],
+        "repeatedIdentically": 1024,
+        "boundaries": [
+          {
+            "mask": 439,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              true,
+              false,
+              true,
+              true,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            "riskScore": 0,
+            "expected": "Low",
+            "output": [
+              0.9978552460670471,
+              0.0010358275612816215,
+              0.000640682119410485,
+              0.00046822105650790036
+            ],
+            "index": 0
+          },
+          {
+            "mask": 55,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.0
+            ],
+            "riskScore": 2,
+            "expected": "Low",
+            "output": [
+              0.9978417158126831,
+              0.0010358134750276804,
+              0.0006542701157741249,
+              0.0004682147118728608
+            ],
+            "index": 0
+          },
+          {
+            "mask": 23,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              3.0
+            ],
+            "riskScore": 3,
+            "expected": "Mild",
+            "output": [
+              0.0009051006636582315,
+              0.996972918510437,
+              0.0012405012967064977,
+              0.0008814475731924176
+            ],
+            "index": 1
+          },
+          {
+            "mask": 3,
+            "yesAnswers": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.0
+            ],
+            "riskScore": 5,
+            "expected": "Mild",
+            "output": [
+              0.0007135911146178842,
+              0.9975993037223816,
+              0.000992088345810771,
+              0.0006949427188374102
+            ],
+            "index": 1
+          },
+          {
+            "mask": 1,
+            "yesAnswers": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.0
+            ],
+            "riskScore": 6,
+            "expected": "Moderate",
+            "output": [
+              0.0006958353915251791,
+              0.0009044657927006483,
+              0.9977220892906189,
+              0.0006776510272175074
+            ],
+            "index": 2
+          },
+          {
+            "mask": 0,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              7.0
+            ],
+            "riskScore": 7,
+            "expected": "Moderate",
+            "output": [
+              0.0008725353400222957,
+              0.0011341451900079846,
+              0.997143566608429,
+              0.0008497336530126631
+            ],
+            "index": 2
+          },
+          {
+            "mask": 8,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              8.0
+            ],
+            "riskScore": 8,
+            "expected": "Severe",
+            "output": [
+              0.0004666634777095169,
+              0.0006065818597562611,
+              0.001050578779540956,
+              0.9978761672973633
+            ],
+            "index": 3
+          },
+          {
+            "mask": 584,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              10.0
+            ],
+            "riskScore": 10,
+            "expected": "Severe",
+            "output": [
+              0.00046665308764204383,
+              0.0006065683555789292,
+              0.0010728666093200445,
+              0.9978539347648621
+            ],
+            "index": 3
+          }
+        ]
+      },
+      "hypothesisYes0No1": {
+        "tested": 1024,
+        "matched": 1024,
+        "bestClassIndexOrders": [
+          [
+            "Low",
+            "Mild",
+            "Moderate",
+            "Severe"
+          ]
+        ],
+        "mappingProvenForHypothesis": true,
+        "mismatches": [],
+        "repeatedIdentically": 1024,
+        "boundaries": [
+          {
+            "mask": 439,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              true,
+              false,
+              true,
+              true,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "riskScore": 0,
+            "expected": "Low",
+            "output": [
+              0.9977986216545105,
+              0.0010357687715440989,
+              0.0006974042044021189,
+              0.00046819448471069336
+            ],
+            "index": 0
+          },
+          {
+            "mask": 55,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              2.0
+            ],
+            "riskScore": 2,
+            "expected": "Low",
+            "output": [
+              0.9978131055831909,
+              0.0010357837891206145,
+              0.0006829213816672564,
+              0.00046820129500702024
+            ],
+            "index": 0
+          },
+          {
+            "mask": 23,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              3.0
+            ],
+            "riskScore": 3,
+            "expected": "Mild",
+            "output": [
+              0.000905068009160459,
+              0.9969369173049927,
+              0.0012765276478603482,
+              0.000881415733601898
+            ],
+            "index": 1
+          },
+          {
+            "mask": 3,
+            "yesAnswers": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              5.0
+            ],
+            "riskScore": 5,
+            "expected": "Mild",
+            "output": [
+              0.0007135910564102232,
+              0.997599184513092,
+              0.00099219661206007,
+              0.0006949426606297493
+            ],
+            "index": 1
+          },
+          {
+            "mask": 1,
+            "yesAnswers": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              6.0
+            ],
+            "riskScore": 6,
+            "expected": "Moderate",
+            "output": [
+              0.0007057792972773314,
+              0.0009173910948447883,
+              0.9976894855499268,
+              0.0006873350939713418
+            ],
+            "index": 2
+          },
+          {
+            "mask": 0,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              7.0
+            ],
+            "riskScore": 7,
+            "expected": "Moderate",
+            "output": [
+              0.0008977575344033539,
+              0.0011669297236949205,
+              0.9970609545707703,
+              0.0008742967620491982
+            ],
+            "index": 2
+          },
+          {
+            "mask": 8,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              8.0
+            ],
+            "riskScore": 8,
+            "expected": "Severe",
+            "output": [
+              0.00046668408322148025,
+              0.0006066086352802813,
+              0.0010065495735034347,
+              0.9979202151298523
+            ],
+            "index": 3
+          },
+          {
+            "mask": 584,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              true
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              10.0
+            ],
+            "riskScore": 10,
+            "expected": "Severe",
+            "output": [
+              0.00046669383300468326,
+              0.0006066213245503604,
+              0.0009856371907517314,
+              0.9979410767555237
+            ],
+            "index": 3
+          }
+        ]
+      },
+      "elapsedMs": 1285,
+      "interpreterClosed": true
+    },
+    "cognitive": {
+      "sha256": "fdaee3adbbedc9d1eae97f6c03263cdcf403dba75b960a4cdddeed243cb96124",
+      "input": {
+        "name": "serving_default_questionnaire_input:0",
+        "shape": [
+          1,
+          11
+        ],
+        "dtype": "float32"
+      },
+      "output": {
+        "name": "PartitionedCall:0",
+        "shape": [
+          1,
+          4
+        ],
+        "dtype": "float32"
+      },
+      "hypothesisYes1No0": {
+        "tested": 1024,
+        "matched": 1024,
+        "bestClassIndexOrders": [
+          [
+            "Low",
+            "Mild",
+            "Moderate",
+            "Severe"
+          ]
+        ],
+        "mappingProvenForHypothesis": true,
+        "mismatches": [],
+        "repeatedIdentically": 1024,
+        "boundaries": [
+          {
+            "mask": 487,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              true,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            "riskScore": 0,
+            "expected": "Low",
+            "output": [
+              0.9978552460670471,
+              0.0010358275612816215,
+              0.000640682119410485,
+              0.00046822105650790036
+            ],
+            "index": 0
+          },
+          {
+            "mask": 103,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              2.0
+            ],
+            "riskScore": 2,
+            "expected": "Low",
+            "output": [
+              0.9978417158126831,
+              0.0010358134750276804,
+              0.0006542701157741249,
+              0.0004682147118728608
+            ],
+            "index": 0
+          },
+          {
+            "mask": 39,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              3.0
+            ],
+            "riskScore": 3,
+            "expected": "Mild",
+            "output": [
+              0.0009051006636582315,
+              0.996972918510437,
+              0.0012404846493154764,
+              0.0008814475731924176
+            ],
+            "index": 1
+          },
+          {
+            "mask": 3,
+            "yesAnswers": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.0
+            ],
+            "riskScore": 5,
+            "expected": "Mild",
+            "output": [
+              0.000713591231033206,
+              0.9975994229316711,
+              0.000992062035948038,
+              0.0006949427770450711
+            ],
+            "index": 1
+          },
+          {
+            "mask": 1,
+            "yesAnswers": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.0
+            ],
+            "riskScore": 6,
+            "expected": "Moderate",
+            "output": [
+              0.0006958539015613496,
+              0.0009044898324646056,
+              0.9977219700813293,
+              0.0006776690133847296
+            ],
+            "index": 2
+          },
+          {
+            "mask": 0,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              7.0
+            ],
+            "riskScore": 7,
+            "expected": "Moderate",
+            "output": [
+              0.0008725589141249657,
+              0.0011341758072376251,
+              0.9971434473991394,
+              0.0008497562957927585
+            ],
+            "index": 2
+          },
+          {
+            "mask": 8,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              8.0
+            ],
+            "riskScore": 8,
+            "expected": "Severe",
+            "output": [
+              0.0004666635359171778,
+              0.0006065819761715829,
+              0.0010505502577871084,
+              0.9978762865066528
+            ],
+            "index": 3
+          },
+          {
+            "mask": 536,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              true
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              10.0
+            ],
+            "riskScore": 10,
+            "expected": "Severe",
+            "output": [
+              0.00046665308764204383,
+              0.0006065683555789292,
+              0.0010728666093200445,
+              0.9978539347648621
+            ],
+            "index": 3
+          }
+        ]
+      },
+      "hypothesisYes0No1": {
+        "tested": 1024,
+        "matched": 1024,
+        "bestClassIndexOrders": [
+          [
+            "Low",
+            "Mild",
+            "Moderate",
+            "Severe"
+          ]
+        ],
+        "mappingProvenForHypothesis": true,
+        "mismatches": [],
+        "repeatedIdentically": 1024,
+        "boundaries": [
+          {
+            "mask": 487,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              true,
+              true,
+              true,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "riskScore": 0,
+            "expected": "Low",
+            "output": [
+              0.9977986216545105,
+              0.0010357687715440989,
+              0.0006974042044021189,
+              0.00046819448471069336
+            ],
+            "index": 0
+          },
+          {
+            "mask": 103,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              2.0
+            ],
+            "riskScore": 2,
+            "expected": "Low",
+            "output": [
+              0.9978131055831909,
+              0.0010357837891206145,
+              0.0006829213816672564,
+              0.00046820129500702024
+            ],
+            "index": 0
+          },
+          {
+            "mask": 39,
+            "yesAnswers": [
+              true,
+              true,
+              true,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              3.0
+            ],
+            "riskScore": 3,
+            "expected": "Mild",
+            "output": [
+              0.000905068009160459,
+              0.9969369173049927,
+              0.001276545342989266,
+              0.000881415733601898
+            ],
+            "index": 1
+          },
+          {
+            "mask": 3,
+            "yesAnswers": [
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              5.0
+            ],
+            "riskScore": 5,
+            "expected": "Mild",
+            "output": [
+              0.0007135910564102232,
+              0.997599184513092,
+              0.000992223503999412,
+              0.0006949426606297493
+            ],
+            "index": 1
+          },
+          {
+            "mask": 1,
+            "yesAnswers": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              6.0
+            ],
+            "riskScore": 6,
+            "expected": "Moderate",
+            "output": [
+              0.0007057598559185863,
+              0.0009173662983812392,
+              0.9976896047592163,
+              0.000687316816765815
+            ],
+            "index": 2
+          },
+          {
+            "mask": 0,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              7.0
+            ],
+            "riskScore": 7,
+            "expected": "Moderate",
+            "output": [
+              0.000897733261808753,
+              0.0011668987572193146,
+              0.9970610737800598,
+              0.0008742734789848328
+            ],
+            "index": 2
+          },
+          {
+            "mask": 8,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              8.0
+            ],
+            "riskScore": 8,
+            "expected": "Severe",
+            "output": [
+              0.00046668408322148025,
+              0.0006066086352802813,
+              0.0010065764654427767,
+              0.9979202151298523
+            ],
+            "index": 3
+          },
+          {
+            "mask": 536,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              true,
+              true,
+              false,
+              false,
+              false,
+              false,
+              true
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.0,
+              10.0
+            ],
+            "riskScore": 10,
+            "expected": "Severe",
+            "output": [
+              0.00046669383300468326,
+              0.0006066213245503604,
+              0.0009856371907517314,
+              0.9979410767555237
+            ],
+            "index": 3
+          }
+        ]
+      },
+      "elapsedMs": 522,
+      "interpreterClosed": true
+    },
+    "motor": {
+      "sha256": "63896af0f041f7c23885e50164c0a3cdc37eb7764a46cc6e3141103de4b8f312",
+      "input": {
+        "name": "serving_default_questionnaire_input:0",
+        "shape": [
+          1,
+          11
+        ],
+        "dtype": "float32"
+      },
+      "output": {
+        "name": "PartitionedCall:0",
+        "shape": [
+          1,
+          4
+        ],
+        "dtype": "float32"
+      },
+      "hypothesisYes1No0": {
+        "tested": 1024,
+        "matched": 1024,
+        "bestClassIndexOrders": [
+          [
+            "Low",
+            "Mild",
+            "Moderate",
+            "Severe"
+          ]
+        ],
+        "mappingProvenForHypothesis": true,
+        "mismatches": [],
+        "repeatedIdentically": 1024,
+        "boundaries": [
+          {
+            "mask": 682,
+            "yesAnswers": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true
+            ],
+            "features": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            "riskScore": 0,
+            "expected": "Low",
+            "output": [
+              0.9978552460670471,
+              0.0010358275612816215,
+              0.000640682119410485,
+              0.00046822105650790036
+            ],
+            "index": 0
+          },
+          {
+            "mask": 42,
+            "yesAnswers": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.0
+            ],
+            "riskScore": 2,
+            "expected": "Low",
+            "output": [
+              0.9978417158126831,
+              0.0010358134750276804,
+              0.000654271338135004,
+              0.0004682147118728608
+            ],
+            "index": 0
+          },
+          {
+            "mask": 10,
+            "yesAnswers": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              3.0
+            ],
+            "riskScore": 3,
+            "expected": "Mild",
+            "output": [
+              0.0009051006636582315,
+              0.996972918510437,
+              0.001240503741428256,
+              0.0008814475731924176
+            ],
+            "index": 1
+          },
+          {
+            "mask": 0,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.0
+            ],
+            "riskScore": 5,
+            "expected": "Mild",
+            "output": [
+              0.0007135911146178842,
+              0.9975993037223816,
+              0.0009921168675646186,
+              0.0006949427188374102
+            ],
+            "index": 1
+          },
+          {
+            "mask": 1,
+            "yesAnswers": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              6.0
+            ],
+            "riskScore": 6,
+            "expected": "Moderate",
+            "output": [
+              0.0006958061712794006,
+              0.0009044278413057327,
+              0.9977220892906189,
+              0.0006776225636713207
+            ],
+            "index": 2
+          },
+          {
+            "mask": 5,
+            "yesAnswers": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              7.0
+            ],
+            "riskScore": 7,
+            "expected": "Moderate",
+            "output": [
+              0.0008725221268832684,
+              0.001134128076955676,
+              0.9971436858177185,
+              0.0008497207891196012
+            ],
+            "index": 2
+          },
+          {
+            "mask": 21,
+            "yesAnswers": [
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              8.0
+            ],
+            "riskScore": 8,
+            "expected": "Severe",
+            "output": [
+              0.0004666634777095169,
+              0.0006065818597562611,
+              0.001050580875016749,
+              0.9978761672973633
+            ],
+            "index": 3
+          },
+          {
+            "mask": 341,
+            "yesAnswers": [
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              10.0
+            ],
+            "riskScore": 10,
+            "expected": "Severe",
+            "output": [
+              0.00046665308764204383,
+              0.0006065683555789292,
+              0.0010728666093200445,
+              0.9978539347648621
+            ],
+            "index": 3
+          }
+        ]
+      },
+      "hypothesisYes0No1": {
+        "tested": 1024,
+        "matched": 1024,
+        "bestClassIndexOrders": [
+          [
+            "Low",
+            "Mild",
+            "Moderate",
+            "Severe"
+          ]
+        ],
+        "mappingProvenForHypothesis": true,
+        "mismatches": [],
+        "repeatedIdentically": 1024,
+        "boundaries": [
+          {
+            "mask": 682,
+            "yesAnswers": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true
+            ],
+            "features": [
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            "riskScore": 0,
+            "expected": "Low",
+            "output": [
+              0.9977986216545105,
+              0.0010357687715440989,
+              0.0006974042044021189,
+              0.00046819448471069336
+            ],
+            "index": 0
+          },
+          {
+            "mask": 42,
+            "yesAnswers": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              2.0
+            ],
+            "riskScore": 2,
+            "expected": "Low",
+            "output": [
+              0.9978131055831909,
+              0.0010357837891206145,
+              0.0006829201010987163,
+              0.00046820129500702024
+            ],
+            "index": 0
+          },
+          {
+            "mask": 10,
+            "yesAnswers": [
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              3.0
+            ],
+            "riskScore": 3,
+            "expected": "Mild",
+            "output": [
+              0.000905068009160459,
+              0.9969369173049927,
+              0.001276525086723268,
+              0.000881415733601898
+            ],
+            "index": 1
+          },
+          {
+            "mask": 0,
+            "yesAnswers": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              5.0
+            ],
+            "riskScore": 5,
+            "expected": "Mild",
+            "output": [
+              0.0007135911146178842,
+              0.9975993037223816,
+              0.0009921678574755788,
+              0.0006949427188374102
+            ],
+            "index": 1
+          },
+          {
+            "mask": 1,
+            "yesAnswers": [
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              6.0
+            ],
+            "riskScore": 6,
+            "expected": "Moderate",
+            "output": [
+              0.0007058089249767363,
+              0.000917429628316313,
+              0.9976894855499268,
+              0.000687363906763494
+            ],
+            "index": 2
+          },
+          {
+            "mask": 5,
+            "yesAnswers": [
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              7.0
+            ],
+            "riskScore": 7,
+            "expected": "Moderate",
+            "output": [
+              0.0008977712714113295,
+              0.0011669474188238382,
+              0.9970609545707703,
+              0.0008743100916035473
+            ],
+            "index": 2
+          },
+          {
+            "mask": 21,
+            "yesAnswers": [
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              8.0
+            ],
+            "riskScore": 8,
+            "expected": "Severe",
+            "output": [
+              0.00046668408322148025,
+              0.0006066086352802813,
+              0.0010065475944429636,
+              0.9979202151298523
+            ],
+            "index": 3
+          },
+          {
+            "mask": 341,
+            "yesAnswers": [
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false,
+              true,
+              false
+            ],
+            "features": [
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              0.0,
+              1.0,
+              10.0
+            ],
+            "riskScore": 10,
+            "expected": "Severe",
+            "output": [
+              0.00046669383300468326,
+              0.0006066213245503604,
+              0.0009856371907517314,
+              0.9979410767555237
+            ],
+            "index": 3
+          }
+        ]
+      },
+      "elapsedMs": 748,
+      "interpreterClosed": true
+    }
+  }
+}

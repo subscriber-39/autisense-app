@@ -1,0 +1,9 @@
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/branding/autisense_icon.png
+  adaptive_icon_background: '#F7F7F7'
+  adaptive_icon_foreground: assets/branding/autisense_adaptive.png
+  adaptive_icon_foreground_inset: 0
+  remove_alpha_ios: true
+  background_color_ios: '#F7F7F7'

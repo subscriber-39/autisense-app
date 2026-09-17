@@ -1,0 +1,400 @@
+{
+  "source": "Client training-conversation contract supplied 2026-09-15",
+  "questionnaireVersion": "autisense_screening_10x4_v1",
+  "answerEncoding": {
+    "yes": 1,
+    "no": 0
+  },
+  "featureOrder": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4",
+    "Q5",
+    "Q6",
+    "Q7",
+    "Q8",
+    "Q9",
+    "Q10",
+    "risk_score"
+  ],
+  "inputShape": [
+    1,
+    11
+  ],
+  "inputType": "float32",
+  "outputShape": [
+    1,
+    4
+  ],
+  "outputType": "float32",
+  "classIndexOrder": [
+    "Low",
+    "Mild",
+    "Moderate",
+    "Severe"
+  ],
+  "tolerance": 0.00001,
+  "domains": {
+    "social": [
+      {
+        "q": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        "riskScore": 0,
+        "expectedClass": "Low",
+        "expectedOutput": [
+          0.997855,
+          0.001036,
+          0.000641,
+          0.000468
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        "riskScore": 3,
+        "expectedClass": "Mild",
+        "expectedOutput": [
+          0.000905,
+          0.996981,
+          0.001232,
+          0.000881
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1
+        ],
+        "riskScore": 6,
+        "expectedClass": "Moderate",
+        "expectedOutput": [
+          0.0007,
+          0.000911,
+          0.997707,
+          0.000682
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "riskScore": 8,
+        "expectedClass": "Severe",
+        "expectedOutput": [
+          0.000467,
+          0.000607,
+          0.001043,
+          0.997883
+        ]
+      }
+    ],
+    "speech": [
+      {
+        "q": [
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        "riskScore": 0,
+        "expectedClass": "Low",
+        "expectedOutput": [
+          0.997855,
+          0.001036,
+          0.000641,
+          0.000468
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        "riskScore": 3,
+        "expectedClass": "Mild",
+        "expectedOutput": [
+          0.000905,
+          0.996981,
+          0.001232,
+          0.000881
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "riskScore": 6,
+        "expectedClass": "Moderate",
+        "expectedOutput": [
+          0.000701,
+          0.000911,
+          0.997707,
+          0.000682
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "riskScore": 8,
+        "expectedClass": "Severe",
+        "expectedOutput": [
+          0.000467,
+          0.000607,
+          0.001058,
+          0.997869
+        ]
+      }
+    ],
+    "cognitive": [
+      {
+        "q": [
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        "riskScore": 0,
+        "expectedClass": "Low",
+        "expectedOutput": [
+          0.997855,
+          0.001036,
+          0.000641,
+          0.000468
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        "riskScore": 3,
+        "expectedClass": "Mild",
+        "expectedOutput": [
+          0.000905,
+          0.996981,
+          0.001232,
+          0.000881
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "riskScore": 6,
+        "expectedClass": "Moderate",
+        "expectedOutput": [
+          0.000701,
+          0.000911,
+          0.997707,
+          0.000682
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "riskScore": 8,
+        "expectedClass": "Severe",
+        "expectedOutput": [
+          0.000467,
+          0.000607,
+          0.001058,
+          0.997869
+        ]
+      }
+    ],
+    "motor": [
+      {
+        "q": [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        "riskScore": 0,
+        "expectedClass": "Low",
+        "expectedOutput": [
+          0.997855,
+          0.001036,
+          0.000641,
+          0.000468
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        "riskScore": 3,
+        "expectedClass": "Mild",
+        "expectedOutput": [
+          0.000905,
+          0.996981,
+          0.001232,
+          0.000881
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "riskScore": 6,
+        "expectedClass": "Moderate",
+        "expectedOutput": [
+          0.000691,
+          0.000898,
+          0.997737,
+          0.000673
+        ]
+      },
+      {
+        "q": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "riskScore": 8,
+        "expectedClass": "Severe",
+        "expectedOutput": [
+          0.000467,
+          0.000607,
+          0.001058,
+          0.997869
+        ]
+      }
+    ]
+  }
+}

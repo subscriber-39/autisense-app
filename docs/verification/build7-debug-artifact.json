@@ -1,0 +1,12 @@
+﻿{
+    "version":  "0.9.0+7",
+    "artifact":  "build/app/outputs/flutter-apk/app-debug.apk",
+    "bytes":  226654049,
+    "sha256":  "8ce8a40df8f0d31e3cf1ff74ca66531bcefc3cfa33fd94346a05dd41d19962b2",
+    "signatureVerified":  true,
+    "installedOn":  "emulator-5554",
+    "type":  "normal debug, not final client-review APK",
+    "bundledModelsMatch":  true,
+    "verifiedAt":  "2026-09-16",
+    "includesLandingRefreshFix":  true
+}

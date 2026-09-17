@@ -1,0 +1,21 @@
+{
+  "version": "0.9.0+7",
+  "configuration": "config/client-review.json and ignored Maps demo key file",
+  "buildMode": "debug, existing client-review signer",
+  "generated": "C:\\Users\\muhammadhammad\\develop\\projects\\autism_care_app\\build\\app\\outputs\\flutter-apk\\app-debug.apk",
+  "projectApk": "C:\\Users\\muhammadhammad\\develop\\projects\\autism_care_app\\build\\client-review\\AutiSense-v0.9.0-Client-Review-Build7.apk",
+  "desktopApk": "C:/Users/muhammadhammad/Desktop/AutiSense-v0.9.0-Client-Review-Build7.apk",
+  "bytes": 224129748,
+  "sha256": "7e2d9f236b4e71aaedd0a6df4197b3f70fe60d6444873fc315c3d7b493169146",
+  "signatureValid": true,
+  "copiesMatch": true,
+  "bundledModels": {
+    "social": "251d05901e580d7f45c4c7a16458744fd57b002e67b57f9c5be06c4e2cd6e19f",
+    "speech": "734e585dcff3a29e9e3af747d4e1a9febb58df13e65e47b2ffb98dc7562ba321",
+    "cognitive": "fdaee3adbbedc9d1eae97f6c03263cdcf403dba75b960a4cdddeed243cb96124",
+    "motor": "63896af0f041f7c23885e50164c0a3cdc37eb7764a46cc6e3141103de4b8f312"
+  },
+  "createdAt": "2026-09-16T12:26:24.8724222Z",
+  "installedApkHashMatches": true,
+  "installedOn": "emulator-5554"
+}
