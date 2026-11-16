@@ -13,7 +13,9 @@ import 'package:autism_care_app/screens/screening/questionnaire_screen.dart';
 import 'package:autism_care_app/widgets/app_text_field.dart';
 
 import 'fakes.dart';
-import 'build7_ml_test.dart' show FixtureDomainClassifier;
+import 'build8_ensemble_integration_test.dart' show CountingFixture;
+
+import 'package:autism_care_app/models/screening_question.dart';
 
 import 'package:autism_care_app/ai/services/ai_inference_service.dart';
 
@@ -96,7 +98,9 @@ void main() {
       final state = AppState(
         authService: FakeAuthService(current: parent),
         store: store,
-        aiInference: AIInferenceService(classifier: FixtureDomainClassifier()),
+        aiInference: AIInferenceService(
+          classifier: (CountingFixture()..severe = ScreeningDomain.social),
+        ),
       );
       state.start();
       await flush();

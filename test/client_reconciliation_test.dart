@@ -176,28 +176,33 @@ void main() {
     expect(FutureFusionPolicy.dlWeight, .5);
     expect(FutureFusionPolicy.combinedAvailable, isFalse);
   });
-  test('PDF current rubric and legacy version remain distinguishable', () {
-    final current = rubricFixture([8, 0, 0, 0]);
-    final old = ScreeningSession.fromMap({
-      ...current.toMap(),
-      'questionnaireVersion': 'development-v1',
-      'totalScore': 4,
-      'provisionalSeverity': 'No ASD Indicators',
-    });
-    final report = CareReport(
-      childName: 'Fixture',
-      screenings: [current, old],
-      support: const SupportSnapshot(),
-      createdAt: DateTime(2026),
-    );
-    final lines = report.lines.join('\n');
-    expect(lines, contains('AutiSense'));
-    expect(lines, contains('Social: 8/10'));
-    expect(lines, contains('Questionnaire total: 8/40'));
-    expect(lines, contains('Severe domain safety override'));
-    expect(lines, contains('Questionnaire version: development-v1'));
-    expect(lines, contains('stored test score 4.'));
-  });
+  test(
+    'PDF never rescores current or legacy answers without a saved result',
+    () {
+      final current = rubricFixture([8, 0, 0, 0]);
+      final old = ScreeningSession.fromMap({
+        ...current.toMap(),
+        'questionnaireVersion': 'development-v1',
+        'totalScore': 4,
+        'provisionalSeverity': 'No ASD Indicators',
+      });
+      final report = CareReport(
+        childName: 'Fixture',
+        screenings: [current, old],
+        support: const SupportSnapshot(),
+        createdAt: DateTime(2026),
+      );
+      final lines = report.lines.join('\n');
+      expect(lines, contains('AutiSense'));
+      expect(lines, isNot(contains('/10')));
+      expect(lines, isNot(contains('/40')));
+      expect(lines, isNot(contains('Severe')));
+      expect(lines, isNot(contains('development-v1')));
+      expect(lines, contains('40 answers recorded.'));
+      expect(lines, contains('A result summary is not available'));
+      expect(old.totalScore, 4);
+    },
+  );
   for (final urdu in [false, true]) {
     testWidgets(
       'Selected pill contains icon and label for all tabs, large text RTL=$urdu',

@@ -7,7 +7,7 @@ import '../../widgets/info_card.dart';
 import '../../widgets/primary_button.dart';
 import 'ml_result_screen.dart';
 import 'project_rubric_screen.dart';
-import '../../ai/models/domain_models.dart';
+import '../../ai/models/questionnaire_result_contract.dart';
 
 class ScreeningResultScreen extends StatelessWidget {
   const ScreeningResultScreen({
@@ -18,7 +18,7 @@ class ScreeningResultScreen extends StatelessWidget {
   final ScreeningSession session;
   final String childName;
   @override
-  Widget build(BuildContext context) => DomainModels.accepts(session)
+  Widget build(BuildContext context) => QuestionnaireResults.accepts(session)
       ? MLResultScreen(session: session, childName: childName)
       : session.questionnaireVersion == ScreeningQuestions.version
       ? ProjectRubricScreen(session: session, childName: childName)

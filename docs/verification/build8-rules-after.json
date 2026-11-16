@@ -1,0 +1,10 @@
+{
+  "project": "autism-care-app-a7c34",
+  "release": "projects/autism-care-app-a7c34/releases/cloud.firestore",
+  "ruleset": "projects/autism-care-app-a7c34/rulesets/1f33ee8b-9779-4452-b5f2-fee1d48698d6",
+  "liveSha256": "8708d72c2f63277b71494fd864a5e64dd676a011c040affa23d0d3a6d8790a59",
+  "localSha256": "8708d72c2f63277b71494fd864a5e64dd676a011c040affa23d0d3a6d8790a59",
+  "exactMatch": true,
+  "liveMatchesBaseline": false,
+  "baselineIgnoringLineEndings": false
+}

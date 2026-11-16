@@ -14,6 +14,7 @@ import '../../support/services/progress_service.dart';
 import '../../support/services/report_service.dart';
 import '../../support/screens/exercise_screen.dart';
 import '../../ai/models/ml_screening_result.dart';
+import '../../support/widgets/local_activity_progress.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key, this.onNavigate});
@@ -69,6 +70,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
           'Activity records and reflections help you track participation. They do not measure clinical improvement.',
         ),
         if (c.loading) const LinearProgressIndicator(),
+        LocalActivityProgress(
+          owner: '${app.user?.uid}/${app.selectedChild!.id}',
+        ),
         if (c.error != null)
           InfoCard(
             title: 'Progress unavailable',
@@ -76,7 +80,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
             child: TextButton(onPressed: c.load, child: const AppText('Retry')),
           ),
         if (data.fromCache)
-          const AppText('Showing saved records. Connect to the internet to check for updates.'),
+          const AppText(
+            'Showing saved records. Connect to the internet to check for updates.',
+          ),
         LayoutBuilder(
           builder: (context, box) => Wrap(
             spacing: 12,
@@ -263,6 +269,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         .share(
                           CareReport(
                             childName: child.fullName,
+                            dateOfBirth: child.dateOfBirth,
                             screenings: sessions,
                             support: data,
                             createdAt: now,

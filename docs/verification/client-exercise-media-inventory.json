@@ -1,0 +1,217 @@
+{
+  "sourceVideos": 21,
+  "uniqueOptimizedVideos": 18,
+  "optimizedTotalBytes": 263512767,
+  "videos": [
+    {
+      "sourceFilename": "cognitive q 1.mp4",
+      "sourceSha256": "34248e5bdf18c8e41255bf768db3d169e4966cc402b36a1694e5dace1ed078c9",
+      "sourceBytes": 9296041,
+      "durationSeconds": 65.33,
+      "asset": "assets/exercises/videos/cognitive-01.mp4",
+      "optimizedBytes": 6111769,
+      "optimizedSha256": "18e7caae3c27c3809d42e18ed530191f6a2df93c5d2b6742617bc303c1738b4a",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "cognitive q 2.mp4",
+      "sourceSha256": "bcb539190fe018563132345378994f759f9c280c9676c1c5b09e76ce47485931",
+      "sourceBytes": 20420172,
+      "durationSeconds": 135.31,
+      "asset": "assets/exercises/videos/cognitive-02.mp4",
+      "optimizedBytes": 13145455,
+      "optimizedSha256": "e4e7b3afeb4431a0b6c073b638475938f7809d0b215684aeaa9cc27c666bc06c",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "cognitive q 4, q 3.mp4",
+      "sourceSha256": "d7247e3cbe5512751b164688e82551ce4cad96d73980d8a9c5083eb4faf7a063",
+      "sourceBytes": 17107053,
+      "durationSeconds": 105.53999999999999,
+      "asset": "assets/exercises/videos/cognitive-03.mp4",
+      "optimizedBytes": 11270100,
+      "optimizedSha256": "623dfd5ae7db56c76a6e1f816ec36f21b8e56726f608818440feabdf323505b1",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "cognitive q 5, q 7.mp4",
+      "sourceSha256": "81b9d0bf52211acc4a07a6316d12cf174f437d194972909e50afaaeb9a5948a1",
+      "sourceBytes": 4094478,
+      "durationSeconds": 25.11,
+      "asset": "assets/exercises/videos/cognitive-04.mp4",
+      "optimizedBytes": 2755412,
+      "optimizedSha256": "d1467ab677de1268e2ddf1d5ab759d5f430d607c053417f4024bd678ed1f95d5",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "cognitive q 6.mp4",
+      "sourceSha256": "c8a97b8da23a68ec09771a52ffd0f46898b3af82240e57eb02947ae948219243",
+      "sourceBytes": 2577441,
+      "durationSeconds": 55.54,
+      "asset": "assets/exercises/videos/cognitive-05.mp4",
+      "optimizedBytes": 2345929,
+      "optimizedSha256": "6628f6d811515fa62ddc48f72d3b4f86b813be7f0d5007fa2a9b27a9ed2c53be",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "cognitive q 8.mp4",
+      "sourceSha256": "f4e4bc9e00ded925b35452a235ad10f792d29e913cb0c4ad5647cd1812f837c5",
+      "sourceBytes": 16940064,
+      "durationSeconds": 83.94,
+      "asset": "assets/exercises/videos/cognitive-06.mp4",
+      "optimizedBytes": 11636035,
+      "optimizedSha256": "ed2bbde9d73156838660350fce30aeeb4424d879ed18b03ecbc2b839d241cf46",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "cognitive q 9.mp4",
+      "sourceSha256": "d9e59c659806a2d8c070d509d90eaf2f96c07f7a695c4957d5608b17a1dca98a",
+      "sourceBytes": 3236526,
+      "durationSeconds": 75.15,
+      "asset": "assets/exercises/videos/cognitive-07.mp4",
+      "optimizedBytes": 4024230,
+      "optimizedSha256": "3df887e22af0869fbe8d0e311cf04bf47f9df74367a855dbe4925d6c5767b1e5",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "cognitive q10.mp4",
+      "sourceSha256": "f6260788d765caa9808fecbc8a67662b6826be6cde0641234909237f2a15e2d2",
+      "sourceBytes": 24181135,
+      "durationSeconds": 117.67,
+      "asset": "assets/exercises/videos/cognitive-08.mp4",
+      "optimizedBytes": 15871923,
+      "optimizedSha256": "5920c6e25d8373f051e436b9017e3201262ab76878d92638960152e0be04b0d0",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "social q 1.mp4",
+      "sourceSha256": "4259beb95943ef1c3a6207a1a6c75be795c859b123bf107121003d6247e0656f",
+      "sourceBytes": 3919127,
+      "durationSeconds": 54.29,
+      "asset": "assets/exercises/videos/social-09.mp4",
+      "optimizedBytes": 2228126,
+      "optimizedSha256": "15af13f102a65cac7e51fa061f8c81c461c5fc806819463590f34b83baca4737",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "social q 10.mp4",
+      "sourceSha256": "02915317217190181300032e7c0084600059fb879bab463ac593434d6becdc13",
+      "sourceBytes": 36248350,
+      "durationSeconds": 200.93,
+      "asset": "assets/exercises/videos/social-10.mp4",
+      "optimizedBytes": 24086149,
+      "optimizedSha256": "e67d48c500c4d7bfde4bae1e8074e8f5278753e47929e53d5b1bcfd1c98a638b",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "social q 2 q 5.mp4",
+      "sourceSha256": "7104ec895fa2c0365524d6ed64abcdf155d5b29174bed5ff57eafa00523210cd",
+      "sourceBytes": 10246879,
+      "durationSeconds": 284.37,
+      "asset": "assets/exercises/videos/social-11.mp4",
+      "optimizedBytes": 11159085,
+      "optimizedSha256": "28dce16b17ef062601d55bcd65ab7d4e05f3b51152ddc385fbb200b512e08f8e",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "social q 3.mp4",
+      "sourceSha256": "86687aea45348064aa6d61ad59e0e0eb39c5bd02f85454367ed9a70f0f5a4bd6",
+      "sourceBytes": 4404159,
+      "durationSeconds": 31.29,
+      "asset": "assets/exercises/videos/social-12.mp4",
+      "optimizedBytes": 2642435,
+      "optimizedSha256": "6e43cf213bb35e10bad9d2a7679c4f200b6f7b98d792f1698cc83c8703656798",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "social q 7.mp4",
+      "sourceSha256": "160fdc52d53ca1118cd180aaa282ab7ab269fe08717b9e30df2c173fd568a3d0",
+      "sourceBytes": 12656919,
+      "durationSeconds": 60.11,
+      "asset": "assets/exercises/videos/social-13.mp4",
+      "optimizedBytes": 7739489,
+      "optimizedSha256": "4b4dac7169d0bfe5f513ff2bc7514f717a8f97f82944f2a01dc97c5304e7a7d2",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "social q 8.mp4",
+      "sourceSha256": "fb1e88877cda6af49912b60a595cddb27e3afc4c81de9f33a225a25287609aba",
+      "sourceBytes": 28671753,
+      "durationSeconds": 60.91,
+      "asset": "assets/exercises/videos/social-14.mp4",
+      "optimizedBytes": 12386530,
+      "optimizedSha256": "95b3ecb3edc1bce0072922d1293963732844c3ebf0d47d040d4e9654ac7c5726",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "social q 9.mp4",
+      "sourceSha256": "7104ec895fa2c0365524d6ed64abcdf155d5b29174bed5ff57eafa00523210cd",
+      "sourceBytes": 10246879,
+      "durationSeconds": 284.37,
+      "asset": "assets/exercises/videos/social-11.mp4",
+      "optimizedBytes": 11159085,
+      "optimizedSha256": "28dce16b17ef062601d55bcd65ab7d4e05f3b51152ddc385fbb200b512e08f8e",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "social q6.mp4",
+      "sourceSha256": "9a33030c20fc6a221bb275917516baf19e2382a36fa66d76e129ca1ba4ce0155",
+      "sourceBytes": 85343290,
+      "durationSeconds": 357.39,
+      "asset": "assets/exercises/videos/social-16.mp4",
+      "optimizedBytes": 67717481,
+      "optimizedSha256": "6185719644e625cfc78e123bb53837c8cb305a3e84f13836ecfb2879e1f50a5a",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "speech q1 q3 & social q 4.mp4",
+      "sourceSha256": "9b726ccc413367d76146dda4d521de6d8ea12130a5f4394ef46b3f534a200515",
+      "sourceBytes": 7127377,
+      "durationSeconds": 73.64,
+      "asset": "assets/exercises/videos/social-17.mp4",
+      "optimizedBytes": 4103698,
+      "optimizedSha256": "5638600a7cb548c60adfbf70af5df36b00159f88819c197dba077e863959520a",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "speech q 2 q 6.mp4",
+      "sourceSha256": "86687aea45348064aa6d61ad59e0e0eb39c5bd02f85454367ed9a70f0f5a4bd6",
+      "sourceBytes": 4404159,
+      "durationSeconds": 31.29,
+      "asset": "assets/exercises/videos/social-12.mp4",
+      "optimizedBytes": 2642435,
+      "optimizedSha256": "6e43cf213bb35e10bad9d2a7679c4f200b6f7b98d792f1698cc83c8703656798",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "speech q 5.mp4",
+      "sourceSha256": "e88eaa3c859bba047c4e95ae9e6f0ca731d1efb32a104505961f04ebcf5d7d38",
+      "sourceBytes": 14139734,
+      "durationSeconds": 420.8,
+      "asset": "assets/exercises/videos/speech-19.mp4",
+      "optimizedBytes": 11809727,
+      "optimizedSha256": "611a3a5c6649bbb98a60fc8c9c9509c7c99f8f07e5e1fec3f723e929de44af21",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "speech q 8.mp4",
+      "sourceSha256": "cc1720bce5fb49c384c9fc8604cb23936d91e230c3b1aa81645972b6fd2c6e63",
+      "sourceBytes": 104887127,
+      "durationSeconds": 581.25,
+      "asset": "assets/exercises/videos/speech-20.mp4",
+      "optimizedBytes": 52479194,
+      "optimizedSha256": "3cc4f092132e0bb91075a92f464221f59fad79fdcc6bc2de2563fc119334c121",
+      "fullDecodePassed": true
+    },
+    {
+      "sourceFilename": "speech q1 q3.mp4",
+      "sourceSha256": "9b726ccc413367d76146dda4d521de6d8ea12130a5f4394ef46b3f534a200515",
+      "sourceBytes": 7127377,
+      "durationSeconds": 73.64,
+      "asset": "assets/exercises/videos/social-17.mp4",
+      "optimizedBytes": 4103698,
+      "optimizedSha256": "5638600a7cb548c60adfbf70af5df36b00159f88819c197dba077e863959520a",
+      "fullDecodePassed": true
+    }
+  ]
+}

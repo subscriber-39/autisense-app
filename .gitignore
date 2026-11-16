@@ -87,3 +87,7 @@ application_default_credentials.json
 *.apks
 *.idsig
 reliability-*.jsonl
+
+# Private client originals and media processing
+/client_assets/
+*.rar

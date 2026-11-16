@@ -1,3 +1,131 @@
+# AutiSense Build 8 Final client-review delivery ? 2026-11-16
+
+Version **0.9.0+8**, normal Android app built with existing client-review flags
+and ignored local Maps demo configuration. This supersedes the earlier ensemble-only
+artifact for this delivery. It is client-review software, not a production or
+clinically approved release. No facial/DL inference or automatic assessment
+progression is enabled.
+
+- Project APK: `C:\Users\muhammadhammad\develop\projects\autism_care_app\build\client-review\AutiSense-v0.9.0-Client-Review-Build8-Final.apk`
+- Desktop APK: `C:\Users\muhammadhammad\Desktop\AutiSense-v0.9.0-Client-Review-Build8-Final.apk`
+- Bytes: **477,664,052** (455.54 MiB).
+- SHA-256: `37daa38b0b3f12e6396ae238bf2749d4789c71e0a51dcb6bc0847fb32b68552e`
+- Valid existing debug/client-review signature; package com.example.autism_care_app.
+- Generated/project/Desktop/installed APK hashes match. Four rebuilt models and
+  all 18 video asset hashes were checked inside the APK. No raw RARs, source
+  originals, private signing files, local.properties or .env files are packaged.
+- Prior Build 7 and Refined artifacts preserved.
+
+Technical checks: analyzer clean; 444 Flutter; 1 review-config (subset of Flutter);
+61 Firestore security; 4 Maps JavaScript; 19 targeted Android tests passed
+(2 activity UI, 4 exhaustive models, 4 ensemble application, 6 responsive,
+1 exercising all 18 videos, 2 live readbacks). The earlier participation test
+race was fixed using an explicit restore state and rerun successfully.
+Fullscreen light-theme contrast and landscape control visibility were fixed.
+
+All 40 question-wise entries, 10 Motor written activities and 6 Speech guidance
+activities are available through the existing Daily Exercises navigation.
+21 supplied videos deduplicate to 18 unique offline assets, totaling 263,512,767
+bytes. Offline assets account for the larger APK; no remote hosting is invented.
+Written clinical guidance remains in its supplied English; Urdu UI support does
+not imply certified Urdu clinical translation. The 15-day schedule is not rewritten.
+
+Participation saves per parent/child in app-private device-local files, appears
+in Progress, survives force-stop/restart and stays isolated across children.
+Records do not automatically sync across devices or count declined participation
+as a negative screening score. Existing Firebase progress records remain intact.
+
+A fresh signed-in 40-answer screening saved the exact questionnaire_ensemble
+provenance and four accepted hashes. Cold reload and server readback used zero
+new inference. All baseline screening/result documents stayed unchanged.
+Four score/10 bars, any-Severe Referral, actual Maps tiles, offline video/replay,
+landscape fullscreen/portrait return and exact-APK PDF export passed. PDF was
+independently rendered (3 pages), with the four clean sections, stored historical
+results and disclaimer, without technical model terminology. No report was sent.
+
+All 18 assets fully decode with AAC audio and no corrupt packet/timestamp errors.
+Maximum audio/video endpoint difference is 0.117 seconds. Two detected static
+segments also exist in the original sources and were preserved. Automated
+metadata/decode checks and preview inspection do **not** establish complete
+human-level audio, perceptual lip-sync, content suitability or licensing approval.
+Those client content decisions remain explicitly separate from technical QA.
+
+Production dependencies remain: restricted/billed Maps key, release signing,
+approved assessment policy/content, approved Urdu health-sensitive wording,
+physical-device QA and iOS/macOS verification. Only Android emulator QA was performed.
+Source-table parity is not clinical diagnostic accuracy or base-learner training
+provenance validation. Detailed original/rebuilt hashes and exact mapping remain
+in BUILD8_ENSEMBLE_INTEGRATION.md.
+
+Evidence:
+- docs/verification/build8-final-delivery-artifact.json
+- docs/verification/build8-final-delivery-qa.json
+- docs/verification/build8-final-delivery-live.json
+- docs/verification/final-media-technical-qa.json
+- docs/verification/final-media-av-timestamps.json
+- docs/verification/client-exercise-media-inventory.json
+
+---
+## Earlier handoff records (historical)
+
+# Final client-review Build 8 ensemble - 2026-11-11
+
+AutiSense **0.9.0+8** uses the four source-identical rebuilt ensemble TFLite files
+for new screenings. Saved Build 7 records remain unchanged; no standalone-model
+fallback or historical reinterpretation. Client review only, not production-ready.
+
+Working: Firebase auth/profile, child profiles/Edit/photo, 40-question screening,
+four real questionnaire ensemble models, persistent results, any-Severe referral,
+score/10 bars, intervention/progress, Maps demo, clean PDF, English/Urdu UI.
+
+Intentionally inactive: facial/DL inference, 50/50 fusion, automatic assessment
+progression, Delete Child recursive backend/UI, certified Urdu health wording.
+
+Production dependencies: restricted/billed production Maps key, release signing,
+approved assessment content/policy, approved Urdu health-sensitive wording,
+physical-device QA and iOS/macOS verification. Export parity does not establish
+clinical diagnostic accuracy or base-learner training quality.
+
+Analyzer clean; 441 Flutter, 1 review-config (subset), 61 security, 4 Maps JS,
+19 Android regressions (including 2 Maps), and 2 live read-only checks passed.
+One new live 40/40 ensemble record saved; old two completed records unchanged.
+Detailed mapping, all source/rebuilt hashes and limits:
+[BUILD8_ENSEMBLE_INTEGRATION.md](BUILD8_ENSEMBLE_INTEGRATION.md).
+
+## Final client-review APK and live acceptance
+
+Version **0.9.0+8**. Final normal-app debug/client-review artifact, signature valid.
+
+- Project: `C:\Users\muhammadhammad\develop\projects\autism_care_app\build\client-review\AutiSense-v0.9.0-Client-Review-Build8-Ensemble.apk`
+- Desktop: `C:\Users\muhammadhammad\Desktop\AutiSense-v0.9.0-Client-Review-Build8-Ensemble.apk`
+- Size: 224,800,246 bytes (214.39 MiB).
+- SHA-256: `d5682c1cd850f1ae19b2f344a7f8f86b1a6df382f2eb0eb696f7b51a04fba262`
+- Generated, named project, Desktop and installed APK hashes match exactly.
+- All four bundled rebuilt hashes match the exhaustive acceptance reports.
+- Invalid source exports are not bundled; immutable reference hashes unchanged.
+- Approved Build 7 and Build 7 Refined APKs remain unchanged.
+
+Exact named APK smoke passed: signed-in Home, latest ensemble result and historical
+Build 7 result, zero reload inference, four score bars, Severe to Referral, lazy
+Maps tiles, Edit Child/DOB year/photo UI, Settings/About, three completed history
+rows, and clean two-page PDF generated through the Android share chooser. The
+chooser was dismissed without sending. No facial scan, Delete Child or debug/test
+UI. Final app left on Home. No physical-device or iOS verification was performed.
+
+Evidence: [artifact](docs/verification/build8-final-artifact.json),
+[checks](docs/verification/build8-rebuild-tests.json),
+[live readback](docs/verification/build8-live-readback.json),
+[exact APK smoke](docs/verification/build8-final-smoke.json),
+[rules readback](docs/verification/build8-rules-after.json).
+
+Client-review acceptance is complete. This is not production-ready or a claim of
+clinical diagnostic accuracy. No commit, push or branch switch was performed.
+
+---
+## Historical Build 7 handoff (preserved)
+
+> Build 8 rebuild update (2026-11-11): exact source mapping recovered; official conversion and exhaustive desktop/Android parity passed for all four domains (1024 each, zero differences). New screenings use the rebuilt ensemble; historical Build 7 results remain unchanged. See [BUILD8_ENSEMBLE_INTEGRATION.md](BUILD8_ENSEMBLE_INTEGRATION.md) for current acceptance and packaging status. Build 7 records below are historical.
+
 # FINAL CLIENT-REVIEW BUILD 7 — 2026-09-16
 
 **AutiSense v0.9.0 Client Review, version 0.9.0+7, is ready to share for client

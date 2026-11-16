@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-03",
+  "scope": "Unchanged Build 7 standalone XGBoost, not ensemble",
+  "approvedEncoding": "Yes=1, No=0; raw Q1-Q10 then derived risk_score",
+  "tolerance": 0.00001,
+  "domains": {
+    "social": {
+      "passedVectors": 4,
+      "totalVectors": 4,
+      "maxAbsoluteError": 4.900253377854895e-7,
+      "interpreterClosed": true,
+      "exhaustiveInterpreterClosed": true,
+      "exhaustiveApprovedEncoding": {
+        "tested": 1024,
+        "matchedProjectRubric": 1024,
+        "mismatches": 0,
+        "repeatedIdentically": 1024
+      }
+    },
+    "speech": {
+      "passedVectors": 4,
+      "totalVectors": 4,
+      "maxAbsoluteError": 4.726053439080887e-7,
+      "interpreterClosed": true,
+      "exhaustiveInterpreterClosed": true,
+      "exhaustiveApprovedEncoding": {
+        "tested": 1024,
+        "matchedProjectRubric": 1024,
+        "mismatches": 0,
+        "repeatedIdentically": 1024
+      }
+    },
+    "cognitive": {
+      "passedVectors": 4,
+      "totalVectors": 4,
+      "maxAbsoluteError": 4.5479094237094436e-7,
+      "interpreterClosed": true,
+      "exhaustiveInterpreterClosed": true,
+      "exhaustiveApprovedEncoding": {
+        "tested": 1024,
+        "matchedProjectRubric": 1024,
+        "mismatches": 0,
+        "repeatedIdentically": 1024
+      }
+    },
+    "motor": {
+      "passedVectors": 4,
+      "totalVectors": 4,
+      "maxAbsoluteError": 4.5479094237094436e-7,
+      "interpreterClosed": true,
+      "exhaustiveInterpreterClosed": true,
+      "exhaustiveApprovedEncoding": {
+        "tested": 1024,
+        "matchedProjectRubric": 1024,
+        "mismatches": 0,
+        "repeatedIdentically": 1024
+      }
+    }
+  },
+  "ensembleReferenceParity": "blocked: RF/LR/combiner/reference missing"
+}

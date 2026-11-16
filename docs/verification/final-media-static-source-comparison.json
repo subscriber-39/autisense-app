@@ -1,0 +1,18 @@
+[
+  {
+    "asset": "cognitive-01",
+    "originalSameSegmentStaticDetected": true,
+    "originalFlags": [
+      "[Parsed_freezedetect_0 @ 00000249f5c5b240] lavfi.freezedetect.freeze_start: 1.233333"
+    ]
+  },
+  {
+    "asset": "social-11",
+    "originalSameSegmentStaticDetected": true,
+    "originalFlags": [
+      "[Parsed_freezedetect_0 @ 000001cc77b4dcc0] lavfi.freezedetect.freeze_start: 1.217",
+      "[Parsed_freezedetect_0 @ 000001cc77b4dcc0] lavfi.freezedetect.freeze_duration: 5.088417",
+      "[Parsed_freezedetect_0 @ 000001cc77b4dcc0] lavfi.freezedetect.freeze_end: 6.305417"
+    ]
+  }
+]

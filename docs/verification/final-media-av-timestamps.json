@@ -1,0 +1,236 @@
+[
+  {
+    "asset": "cognitive-01.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      65.26666666666667
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      65.32784580498866
+    ],
+    "endTimestampDifferenceSeconds": 0.06117913832198951,
+    "within250ms": true
+  },
+  {
+    "asset": "cognitive-02.mp4",
+    "videoSeconds": [
+      0.03336666666666667,
+      135.26846666666668
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      135.31283446712018
+    ],
+    "endTimestampDifferenceSeconds": 0.044367800453500195,
+    "within250ms": true
+  },
+  {
+    "asset": "cognitive-03.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      105.5
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      105.54480725623583
+    ],
+    "endTimestampDifferenceSeconds": 0.04480725623582771,
+    "within250ms": true
+  },
+  {
+    "asset": "cognitive-04.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      25.033333333333335
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      25.110884353741497
+    ],
+    "endTimestampDifferenceSeconds": 0.07755102040816197,
+    "within250ms": true
+  },
+  {
+    "asset": "cognitive-05.mp4",
+    "videoSeconds": [
+      0.0,
+      55.522133333333336
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      55.54213151927438
+    ],
+    "endTimestampDifferenceSeconds": 0.019998185941041413,
+    "within250ms": true
+  },
+  {
+    "asset": "cognitive-06.mp4",
+    "videoSeconds": [
+      0.04170833333333333,
+      83.87545833333333
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      83.9354195011338
+    ],
+    "endTimestampDifferenceSeconds": 0.05996116780046634,
+    "within250ms": true
+  },
+  {
+    "asset": "cognitive-07.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      75.03333333333333
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      75.14988662131519
+    ],
+    "endTimestampDifferenceSeconds": 0.11655328798185849,
+    "within250ms": true
+  },
+  {
+    "asset": "cognitive-08.mp4",
+    "videoSeconds": [
+      0.03336666666666667,
+      117.6175
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      117.66566893424036
+    ],
+    "endTimestampDifferenceSeconds": 0.04816893424035129,
+    "within250ms": true
+  },
+  {
+    "asset": "social-09.mp4",
+    "videoSeconds": [
+      0.0,
+      54.22083333333334
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      54.28825396825397
+    ],
+    "endTimestampDifferenceSeconds": 0.06742063492063011,
+    "within250ms": true
+  },
+  {
+    "asset": "social-10.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      200.86666666666667
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      200.93238095238098
+    ],
+    "endTimestampDifferenceSeconds": 0.06571428571430715,
+    "within250ms": true
+  },
+  {
+    "asset": "social-11.mp4",
+    "videoSeconds": [
+      0.0,
+      284.36741666666666
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      284.3747845804989
+    ],
+    "endTimestampDifferenceSeconds": 0.007367913832240447,
+    "within250ms": true
+  },
+  {
+    "asset": "social-12.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      31.200000000000003
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      31.287392290249432
+    ],
+    "endTimestampDifferenceSeconds": 0.0873922902494293,
+    "within250ms": true
+  },
+  {
+    "asset": "social-13.mp4",
+    "videoSeconds": [
+      0.041666666666666664,
+      60.041666666666664
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      60.11170068027211
+    ],
+    "endTimestampDifferenceSeconds": 0.07003401360544359,
+    "within250ms": true
+  },
+  {
+    "asset": "social-14.mp4",
+    "videoSeconds": [
+      0.0,
+      60.86666666666667
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      60.9059410430839
+    ],
+    "endTimestampDifferenceSeconds": 0.039274376417232304,
+    "within250ms": true
+  },
+  {
+    "asset": "social-16.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      357.33333333333337
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      357.3884353741497
+    ],
+    "endTimestampDifferenceSeconds": 0.05510204081633674,
+    "within250ms": true
+  },
+  {
+    "asset": "social-17.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      73.56666666666666
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      73.640589569161
+    ],
+    "endTimestampDifferenceSeconds": 0.07392290249433131,
+    "within250ms": true
+  },
+  {
+    "asset": "speech-19.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      420.7666666666667
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      420.8021315192744
+    ],
+    "endTimestampDifferenceSeconds": 0.0354648526076744,
+    "within250ms": true
+  },
+  {
+    "asset": "speech-20.mp4",
+    "videoSeconds": [
+      0.03333333333333333,
+      581.1666666666666
+    ],
+    "audioSeconds": [
+      -0.023219954648526078,
+      581.2520181405896
+    ],
+    "endTimestampDifferenceSeconds": 0.08535147392296949,
+    "within250ms": true
+  }
+]

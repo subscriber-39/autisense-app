@@ -4,6 +4,7 @@ import '../../models/model_dates.dart';
 import '../../models/screening_question.dart';
 import '../../data/screening_questions.dart';
 import 'domain_models.dart';
+import 'ensemble_models.dart';
 import 'ai_errors.dart';
 
 const severityLabels = ['No ASD Indicators', 'Mild', 'Moderate', 'Severe'];
@@ -25,6 +26,7 @@ class MLScreeningResult {
     this.id = 'questionnaire',
     this.confidenceInterpretation = 'not-provided',
     this.domains = const {},
+    this.resultMethod = DomainModels.resultMethod,
   });
   final String id,
       sessionId,
@@ -41,6 +43,7 @@ class MLScreeningResult {
   final int? developmentScore;
   final DateTime createdAt;
   final Map<ScreeningDomain, DomainPrediction> domains;
+  final String resultMethod;
   bool get isDomainML =>
       domains.length == 4 &&
       !isDevelopmentResult &&
@@ -53,9 +56,18 @@ class MLScreeningResult {
     required String parentId,
     required DateTime createdAt,
     required Map<ScreeningDomain, DomainPrediction> domains,
+    String resultMethod = DomainModels.resultMethod,
   }) {
-    if (domains.length != 4 ||
-        ScreeningDomain.values.any((d) => domains[d]?.domain != d)) {
+    if (![
+          DomainModels.resultMethod,
+          EnsembleModels.resultMethod,
+        ].contains(resultMethod) ||
+        domains.length != 4 ||
+        ScreeningDomain.values.any((d) => domains[d]?.domain != d) ||
+        (resultMethod == EnsembleModels.resultMethod &&
+            ScreeningDomain.values.any(
+              (d) => domains[d]?.modelArtifactHash != EnsembleModels.hashes[d],
+            ))) {
       throw const ModelConfigurationException();
     }
     return MLScreeningResult(
@@ -68,7 +80,10 @@ class MLScreeningResult {
       predictedSeverity: '',
       isDevelopmentResult: false,
       questionnaireVersion: ScreeningQuestions.version,
-      metadataVersion: DomainModels.sessionMethod,
+      metadataVersion: resultMethod == EnsembleModels.resultMethod
+          ? EnsembleModels.sessionMethod
+          : DomainModels.sessionMethod,
+      resultMethod: resultMethod,
       domains: Map.unmodifiable(domains),
     );
   }
@@ -80,7 +95,7 @@ class MLScreeningResult {
           'parentId': parentId,
           'createdAt': Timestamp.fromDate(createdAt),
           'questionnaireVersion': questionnaireVersion,
-          'resultMethod': DomainModels.resultMethod,
+          'resultMethod': resultMethod,
           'domains': {
             for (final entry in domains.entries)
               entry.key.name: entry.value.toMap(),
@@ -103,7 +118,10 @@ class MLScreeningResult {
           'developmentScore': developmentScore,
         };
   factory MLScreeningResult.fromMap(Map<String, dynamic> d) {
-    if (d['resultMethod'] == DomainModels.resultMethod) {
+    if ([
+      DomainModels.resultMethod,
+      EnsembleModels.resultMethod,
+    ].contains(d['resultMethod'])) {
       if (d['questionnaireVersion'] != ScreeningQuestions.version ||
           d['domains'] is! Map ||
           (d['domains'] as Map).length != 4 ||
@@ -111,6 +129,7 @@ class MLScreeningResult {
         throw const ModelConfigurationException();
       }
       return MLScreeningResult.domainResult(
+        resultMethod: d['resultMethod'] as String,
         sessionId: d['sessionId'] as String,
         childId: d['childId'] as String,
         parentId: d['parentId'] as String,

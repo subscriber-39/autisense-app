@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-03",
+  "baselineCommit": "199453fb4720f450e4383cd416554e38cf32c284",
+  "branch": "build8-ensemble-models",
+  "clientGuidance": "C:/Users/muhammadhammad/Downloads/Ensemble Models implimentation.docx",
+  "guidanceSha256": "0622c7814a57bbde7321f162197ded9132c904861b260c26d26697943049b10c",
+  "standaloneArtifacts": [
+    {
+      "domain": "social",
+      "path": "assets/models/ml/social_xgboost.tflite",
+      "bytes": 117488,
+      "rf": null,
+      "lr": null,
+      "ensemble": null,
+      "sha256": "251d05901e580d7f45c4c7a16458744fd57b002e67b57f9c5be06c4e2cd6e19f",
+      "matchesBuild7": true
+    },
+    {
+      "domain": "speech",
+      "path": "assets/models/ml/speech_xgboost.tflite",
+      "bytes": 117488,
+      "rf": null,
+      "lr": null,
+      "ensemble": null,
+      "sha256": "734e585dcff3a29e9e3af747d4e1a9febb58df13e65e47b2ffb98dc7562ba321",
+      "matchesBuild7": true
+    },
+    {
+      "domain": "cognitive",
+      "path": "assets/models/ml/cognitive_xgboost.tflite",
+      "bytes": 117488,
+      "rf": null,
+      "lr": null,
+      "ensemble": null,
+      "sha256": "fdaee3adbbedc9d1eae97f6c03263cdcf403dba75b960a4cdddeed243cb96124",
+      "matchesBuild7": true
+    },
+    {
+      "domain": "motor",
+      "path": "assets/models/ml/motor_xgboost.tflite",
+      "bytes": 117488,
+      "rf": null,
+      "lr": null,
+      "ensemble": null,
+      "sha256": "63896af0f041f7c23885e50164c0a3cdc37eb7764a46cc6e3141103de4b8f312",
+      "matchesBuild7": true
+    }
+  ],
+  "newRFArtifacts": 0,
+  "newLRArtifacts": 0,
+  "newEnsembleArtifacts": 4,
+  "reproducibleTrainingPackageFound": false,
+  "ensembleFeatureContract": {
+    "source": "client-supplied contract; runtime not yet verified",
+    "inputName": "questionnaire_answers",
+    "inputShape": [
+      1,
+      10
+    ],
+    "inputType": "float32",
+    "featureOrder": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Q5",
+      "Q6",
+      "Q7",
+      "Q8",
+      "Q9",
+      "Q10"
+    ],
+    "yes": 1,
+    "no": 0,
+    "riskScoreInput": false,
+    "outputName": "severity_probabilities",
+    "outputShape": [
+      1,
+      4
+    ],
+    "outputType": "float32",
+    "classes": [
+      "Low",
+      "Mild",
+      "Moderate",
+      "Severe"
+    ]
+  },
+  "ensembleFusionRule": null,
+  "ensembleEnabled": false,
+  "status": "BLOCKED - BUILD 8 VALIDATION FAILED",
+  "searchScope": [
+    "project source/model/test/docs folders",
+    "Downloads/Desktop/Documents/project model and training candidates",
+    "Codex attachment model/notebook filenames",
+    "top-level local ZIP entry names"
+  ],
+  "exclusions": [
+    "generated build/dependency caches",
+    "unrelated transferred projects",
+    "cloud-only/unavailable files"
+  ],
+  "previousAuditStatus": "BLOCKED - REQUIRED ENSEMBLE INPUTS MISSING",
+  "ensembleArtifacts": [
+    {
+      "domain": "social",
+      "path": "assets/models/ensemble/social_rf_xgb_lr_ensemble.tflite",
+      "bytes": 18004,
+      "sha256": "e4354f186d07a2ed010146083dfee96b635613c4620023eb189de50df8078331",
+      "hashApproved": true,
+      "runtimeLoads": false
+    },
+    {
+      "domain": "speech",
+      "path": "assets/models/ensemble/speech_rf_xgb_lr_ensemble.tflite",
+      "bytes": 18004,
+      "sha256": "a6d4bc85d4ed0b678adf74a805363b922dcf6712bfcd2423d3b47e1c08fb56e0",
+      "hashApproved": true,
+      "runtimeLoads": false
+    },
+    {
+      "domain": "cognitive",
+      "path": "assets/models/ensemble/cognitive_rf_xgb_lr_ensemble.tflite",
+      "bytes": 18004,
+      "sha256": "728bac02e1815f2e3e0be95e9f7e00888a75c2f28a410fe865f02b5636c994d8",
+      "hashApproved": true,
+      "runtimeLoads": false
+    },
+    {
+      "domain": "motor",
+      "path": "assets/models/ensemble/motor_rf_xgb_lr_ensemble.tflite",
+      "bytes": 18004,
+      "sha256": "a752db6441c8b25a73db4b82f44fdeee6df24ac6161c422839ad95500ba9dabd",
+      "hashApproved": true,
+      "runtimeLoads": false
+    }
+  ],
+  "blocker": "Android TFLite verifier rejects all four new buffers; Build 7 controls load"
+}

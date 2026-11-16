@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-11",
+  "cleanAndPubGet": "passed",
+  "analyzer": "No issues found",
+  "flutterTests": {
+    "passed": 441,
+    "failed": 0
+  },
+  "reviewConfiguration": {
+    "passed": 1,
+    "subsetOfFlutter": true
+  },
+  "firestoreSecurity": {
+    "passed": 61,
+    "failed": 0,
+    "environment": "local demo-autism-care-rules emulator"
+  },
+  "mapsJavaScript": {
+    "passed": 4,
+    "failed": 0
+  },
+  "androidRegression": {
+    "passed": 19,
+    "failed": 0,
+    "breakdown": {
+      "rebuiltModelsExhaustive": 4,
+      "ensembleApplication": 4,
+      "historicalBuild7Application": 4,
+      "resultBarsAndPdf": 4,
+      "editChildPhoto": 1,
+      "mapsFailureFallback": 2
+    }
+  },
+  "desktopAndNativeParity": {
+    "inputsPerDomain": 1024,
+    "domains": 4,
+    "maximumDifference": 0,
+    "argmaxMismatches": 0
+  },
+  "liveReadOnlyBaseline": {
+    "passed": 1,
+    "historicalCompleted": 2,
+    "newEnsemble": 0
+  },
+  "warnings": [
+    "Existing Flutter plugin Kotlin Gradle Plugin migration warning; builds successful",
+    "Existing Java/deprecation warnings; no dependency upgrade in this task"
+  ],
+  "liveReadOnlyAfter": {
+    "passed": 1,
+    "newCompleteEnsembleSessions": 1,
+    "historicalCompleteSessions": 2,
+    "previousDocumentsUnchanged": true,
+    "reloadInferenceCalls": 0
+  }
+}

@@ -420,12 +420,9 @@ void main() {
         results: [fixtureDomainResult(session)],
       );
       final text = report.lines.join('\n');
-      expect(
-        text,
-        contains('Screening method: Questionnaire-based ML screening'),
-      );
-      expect(text, contains('Screening method: Saved questionnaire responses'));
-      expect(text, contains('Motor: 8/10 — Severe'));
+      expect(text, contains('Screening Summary'));
+      expect(text, contains('40 answers recorded.'));
+      expect(text, contains('Motor\nScore: 8/10\nResult: Severe'));
       expect(text, contains('does not provide a medical diagnosis'));
       for (final forbidden in [
         'Project screening rubric',

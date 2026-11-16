@@ -11,6 +11,7 @@ import '../models/support_models.dart';
 import '../services/assessment_service.dart';
 import '../widgets/support_scope.dart';
 import 'assessment_screen.dart';
+import 'client_activity_library.dart';
 
 class ExerciseScreen extends StatefulWidget {
   const ExerciseScreen({super.key});
@@ -44,6 +45,15 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       body: SafeArea(
         child: ScreenContent(
           children: [
+            PrimaryButton(
+              label: 'Activity library',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ClientActivityLibrary(),
+                ),
+              ),
+            ),
             const InfoCard(
               title: 'Support activities',
               message: AppStrings.disclaimer,

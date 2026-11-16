@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/services/ai_inference_service.dart';
-import '../ai/models/domain_models.dart';
+import '../ai/models/ensemble_models.dart';
 import '../support/services/support_repository.dart';
 
 import '../core/constants/app_strings.dart';
@@ -489,7 +489,7 @@ class AppState extends ChangeNotifier {
       childId: selectedChild!.id,
       parentId: _user!.uid,
       startedAt: DateTime.now(),
-      classifierVersion: DomainModels.sessionMethod,
+      classifierVersion: EnsembleModels.sessionMethod,
     );
     await _save(session);
     return session;

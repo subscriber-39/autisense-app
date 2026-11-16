@@ -1,0 +1,136 @@
+{
+  "videos": [
+    {
+      "file": "cognitive-01.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": [
+        "[Parsed_freezedetect_1 @ 00000180ccf4d040] lavfi.freezedetect.freeze_start: 60.233333"
+      ]
+    },
+    {
+      "file": "cognitive-02.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "cognitive-03.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "cognitive-04.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "cognitive-05.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "cognitive-06.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "cognitive-07.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "cognitive-08.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "social-09.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "social-10.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "social-11.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": [
+        "[Parsed_freezedetect_1 @ 0000027e41d70ac0] lavfi.freezedetect.freeze_start: 217.217",
+        "[Parsed_freezedetect_1 @ 0000027e41d70ac0] lavfi.freezedetect.freeze_duration: 5.088417"
+      ]
+    },
+    {
+      "file": "social-12.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "social-13.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "social-14.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "social-16.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "social-17.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "speech-19.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    },
+    {
+      "file": "speech-20.mp4",
+      "fullDecodePassed": true,
+      "aacAudioPresent": true,
+      "timestampDecodeErrors": false,
+      "blackOrFreezeSegments": []
+    }
+  ],
+  "contentApproval": "Client review remains required; automated decode/metadata checks do not establish human-level content or perceptual lip-sync approval."
+}

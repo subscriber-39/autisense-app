@@ -1,0 +1,8 @@
+11-03 03:51:22.758 24656 24656 E tflite  : The model is not a valid Flatbuffer buffer
+11-03 03:51:23.060 24656 24656 E tflite  : The model is not a valid Flatbuffer buffer
+11-03 03:51:23.179 24656 24656 E tflite  : The model is not a valid Flatbuffer buffer
+11-03 03:51:23.247 24656 24656 E tflite  : The model is not a valid Flatbuffer buffer
+11-03 03:53:22.739 24823 24823 E tflite  : The model is not a valid Flatbuffer buffer
+11-03 03:53:23.337 24823 24823 E tflite  : The model is not a valid Flatbuffer buffer
+11-03 03:53:23.596 24823 24823 E tflite  : The model is not a valid Flatbuffer buffer
+11-03 03:53:23.654 24823 24823 E tflite  : The model is not a valid Flatbuffer buffer
