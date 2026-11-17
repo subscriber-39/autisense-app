@@ -14,7 +14,6 @@ import '../../widgets/cards/child_profile_card.dart';
 import '../../core/design/app_motion.dart';
 import '../../widgets/feedback/empty_state.dart';
 import '../../support/widgets/support_scope.dart';
-import '../../support/services/progress_service.dart';
 import '../../support/screens/exercise_screen.dart';
 import '../screening/screening_navigation.dart';
 import '../child_registration/child_registration_screen.dart';
@@ -135,14 +134,15 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   for (final metric in [
                     (
-                      context.number(support.data.totalExercises),
+                      context.number(
+                        support.data.totalExercises +
+                            state.personalizedCompletedCount,
+                      ),
                       'Activities completed',
                       LucideIcons.circleCheck,
                     ),
                     (
-                      context.number(
-                        ProgressService().streak(support.data, now),
-                      ),
+                      '${context.number(state.appOpenStreak)} ${context.tr(state.appOpenStreak == 1 ? 'day' : 'days')}',
                       'Current streak',
                       LucideIcons.flame,
                     ),

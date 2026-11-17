@@ -57,6 +57,46 @@ before(async()=>{ env=await initializeTestEnvironment({projectId, firestore:{hos
 beforeEach(async()=>{await env.clearFirestore();});
 after(async()=>{await env?.cleanup();});
 
+test('Spark archive and restore preserve child, history, sibling and parent',async()=>{
+ await seed();const store=db('parent-a'),ref=doc(store,childPath('parent-a'));
+ await setDoc(doc(store,childPath('parent-a','sibling')),child('parent-a','sibling'));
+ for(const archived of [true,false,true]){
+  await assertSucceeds(runTransaction(store,async tx=>{await tx.get(ref);tx.update(ref,{archived});}));
+  assert.equal((await getDoc(ref)).data().archived,archived);
+  assert.equal((await getDoc(doc(store,sessionPath('parent-a')))).exists(),true);
+  assert.equal((await getDoc(doc(store,childPath('parent-a','sibling')))).exists(),true);
+  assert.equal((await getDoc(doc(store,parentPath('parent-a')))).exists(),true);
+ }
+});
+test('Archive ownership: foreign and unauthenticated archive/restore denied',async()=>{
+ await seed();
+ for(const store of [db('parent-b'),env.unauthenticatedContext().firestore()]){
+  await assertFails(updateDoc(doc(store,childPath('parent-a')),{archived:true}));
+  await assertFails(updateDoc(doc(store,childPath('parent-a')),{archived:false}));
+ }
+});
+test('Archive flag is boolean; no ownership mutation or arbitrary fields',async()=>{
+ await seed();const ref=doc(db('parent-a'),childPath('parent-a'));
+ for(const fields of [{archived:'yes'},{archived:null},{archived:true,parentId:'parent-b'},{archived:true,extra:1}])
+  await assertFails(updateDoc(ref,fields));
+});
+test('Stale full profile replacement cannot silently unarchive; normal merged edit preserves archive',async()=>{
+ await seed();const ref=doc(db('parent-a'),childPath('parent-a'));
+ await assertSucceeds(updateDoc(ref,{archived:true}));
+ await assertFails(setDoc(ref,child('parent-a')));
+ await assertFails(updateDoc(ref,{archived:false,fullName:'Stale overwrite'}));
+ await assertSucceeds(setDoc(ref,{fullName:'Owner edit'},{merge:true}));
+ assert.equal((await getDoc(ref)).data().archived,true);
+ await assertSucceeds(updateDoc(ref,{archived:false}));
+});
+test('Archive never grants permanent child or historical record deletion',async()=>{
+ await seed();const store=db('parent-a');
+ await assertSucceeds(updateDoc(doc(store,childPath('parent-a')),{archived:true}));
+ await assertFails(deleteDoc(doc(store,childPath('parent-a'))));
+ await assertFails(deleteDoc(doc(store,sessionPath('parent-a'))));
+ await assertFails(setDoc(doc(store,`${childPath('parent-a')}/unknown_future_records/x`),{value:1}));
+});
+
 test('Documented rules exactly match the deployable source',()=>{
  const markdown=readFileSync(new URL('../../FIRESTORE_RULES.md',import.meta.url),'utf8');
  const block=markdown.match(/```javascript\r?\n([\s\S]*?)\r?\n```/)[1];
@@ -509,4 +549,17 @@ for(const domain of Object.keys(ensembleHashes))test(`Ensemble ${domain} validat
   await assertFails(setDoc(ref,{...result,domains:{...result.domains,[domain]:{...result.domains[domain],...change}}}));
  }
  await assertSucceeds(setDoc(ref,result));
+});
+
+
+test('Server deletion tombstone blocks writes, recreation and client tampering',async()=>{
+ await seed();
+ await env.withSecurityRulesDisabled(async context=>{await setDoc(doc(context.firestore(),'parents/parent-a/child_deletions/child-a'),{status:'deleting'});});
+ const store=db('parent-a');
+ await assertFails(updateDoc(doc(store,childPath('parent-a')),{fullName:'Changed'}));
+ await assertFails(setDoc(doc(store,sessionPath('parent-a')),session('parent-a')));
+ await assertFails(deleteDoc(doc(store,'parents/parent-a/child_deletions/child-a')));
+ await assertFails(getDoc(doc(db('parent-b'),'parents/parent-a/child_deletions/child-a')));
+ await env.withSecurityRulesDisabled(async context=>{await deleteDoc(doc(context.firestore(),childPath('parent-a')));});
+ await assertFails(setDoc(doc(store,childPath('parent-a')),child('parent-a')));
 });

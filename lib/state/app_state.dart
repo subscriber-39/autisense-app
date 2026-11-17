@@ -1,3 +1,8 @@
+import '../support/services/personalized_activity_routine.dart';
+import '../support/services/app_open_streak.dart';
+import '../services/child_deletion_service.dart';
+import '../services/child_local_cleanup.dart';
+import '../services/child_archive_service.dart';
 import '../data/screening_questions.dart';
 import '../services/local_child_photos.dart';
 
@@ -33,13 +38,59 @@ class AppState extends ChangeNotifier {
     AIInferenceService? aiInference,
     SupportRepository? supportRepository,
     this.photoDirectory,
+    this.archiveStore,
     this.writeTimeout = const Duration(seconds: 12),
     this.startupTimeout = const Duration(seconds: 12),
   }) : screeningService = screeningService ?? ScreeningService(),
        aiInference = aiInference ?? AIInferenceService(),
-       supportRepository = supportRepository ?? UnavailableSupportRepository();
+       supportRepository = supportRepository ?? UnavailableSupportRepository() {
+    PersonalizedRoutineStore.revision.addListener(_routineChanged);
+  }
+  int appOpenStreak = 0, personalizedCompletedCount = 0;
+  int _localMetricAttempt = 0;
+  Future<void> recordAppOpen() async {
+    final owner = user?.uid;
+    if (owner == null) return;
+    try {
+      final count = await AppOpenStreakStore().record(owner, DateTime.now());
+      if (!_disposed && user?.uid == owner) {
+        appOpenStreak = count;
+        _emit();
+      }
+    } catch (_) {
+      /* Non-critical local metric never blocks authentication. */
+    }
+  }
+
+  void _routineChanged() {
+    unawaited(refreshRoutineMetrics());
+  }
+
+  Future<void> refreshRoutineMetrics() async {
+    final attempt = ++_localMetricAttempt;
+    final child = selectedChild, uid = user?.uid;
+    personalizedCompletedCount = 0;
+    if (uid == null || child == null) return;
+    try {
+      final records = await PersonalizedRoutineStore().load('$uid/${child.id}');
+      if (!_disposed &&
+          attempt == _localMetricAttempt &&
+          user?.uid == uid &&
+          selectedChild?.id == child.id) {
+        personalizedCompletedCount = records.fold(
+          0,
+          (n, r) => n + r.completedActivities,
+        );
+        _emit();
+      }
+    } catch (_) {
+      /* Detailed routine UI surfaces storage failures with Retry. */
+    }
+  }
+
   final SupportRepository supportRepository;
   final Future<Directory> Function()? photoDirectory;
+  final ChildArchiveStore? archiveStore;
   final AIInferenceService aiInference;
   final AuthService authService;
   final FirestoreService store;
@@ -124,10 +175,13 @@ class AppState extends ChangeNotifier {
   AppLanguage get language => _language;
   AuthUser? get user => _user;
   bool get loggedIn => _user != null;
-  List<ChildProfile> get children => List.unmodifiable(_children);
+  List<ChildProfile> get children =>
+      List.unmodifiable(_children.where((c) => !c.archived));
+  List<ChildProfile> get archivedChildren =>
+      List.unmodifiable(_children.where((c) => c.archived));
   List<ScreeningSession> get sessions => List.unmodifiable(_sessions);
   ChildProfile? get selectedChild =>
-      _children.where((c) => c.id == _selectedChildId).firstOrNull;
+      children.where((c) => c.id == _selectedChildId).firstOrNull;
   ScreeningSession? get activeSession => _sessions
       .where(
         (s) =>
@@ -254,6 +308,8 @@ class AppState extends ChangeNotifier {
     pendingWrites = false;
     saving = false;
     _user = user;
+    appOpenStreak = 0;
+    personalizedCompletedCount = 0;
     authReady = true;
     loadingParent = user != null;
     loadingChildren = false;
@@ -276,9 +332,11 @@ class AppState extends ChangeNotifier {
               return;
             }
             _user = parent;
+            unawaited(recordAppOpen());
             loadingParent = false;
             parentError = null;
             startupLog('Parent profile ready; subscribing to children');
+            unawaited(_retryPendingChildCleanup());
             _watchChildren();
             _emit();
           });
@@ -338,8 +396,8 @@ class AppState extends ChangeNotifier {
             dataError = null;
             fromCache = snapshot.fromCache;
             pendingWrites = snapshot.pendingWrites;
-            if (!_children.any((c) => c.id == _selectedChildId)) {
-              _selectedChildId = _children.firstOrNull?.id;
+            if (!children.any((c) => c.id == _selectedChildId)) {
+              _selectedChildId = children.firstOrNull?.id;
               _watchSessions();
             }
             _emit();
@@ -362,6 +420,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _watchSessions() {
+    unawaited(refreshRoutineMetrics());
     unawaited(_sessionSubscription?.cancel());
     final selection = ++_selectionEpoch;
     final watch = Stopwatch()..start();
@@ -432,10 +491,91 @@ class AppState extends ChangeNotifier {
   }
 
   void selectChild(String id) {
-    if (_children.any((c) => c.id == id) && id != _selectedChildId) {
+    if (children.any((c) => c.id == id) && id != _selectedChildId) {
       _selectedChildId = id;
       _watchSessions();
       _emit();
+    }
+  }
+
+  bool _deletingChild = false;
+  bool _archivingChild = false;
+  Future<void> archiveChild(
+    ChildProfile child, {
+    required bool archived,
+  }) async {
+    final uid = user?.uid, epoch = _epoch;
+    if (uid == null ||
+        child.parentId != uid ||
+        _archivingChild ||
+        !_children.any((c) => c.id == child.id)) {
+      throw StateError('Archive unavailable');
+    }
+    _archivingChild = true;
+    try {
+      await (archiveStore ?? FirebaseChildArchiveStore()).setArchived(
+        uid,
+        child.id,
+        archived,
+      );
+      if (_disposed || epoch != _epoch || user?.uid != uid) return;
+      // The snapshot remains the shared source of truth across devices.
+      // Do not remove local photos, participation, history or routine files.
+      retryData();
+    } finally {
+      _archivingChild = false;
+    }
+  }
+
+  Future<void> deleteChild(ChildProfile child) async {
+    final owner = user?.uid;
+    if (!childDeletionEnabled ||
+        owner == null ||
+        child.parentId != owner ||
+        _deletingChild) {
+      throw StateError('Secure deletion unavailable');
+    }
+    _deletingChild = true;
+    try {
+      final cleanup = ChildLocalCleanup();
+      await cleanup.remember(owner, child.id);
+      await ChildDeletionService().delete(owner, child.id);
+      await cleanup.clear(
+        owner,
+        child.id,
+        photos,
+        () => !_disposed && user?.uid == owner,
+      );
+      if (_disposed || user?.uid != owner) return;
+      _children.removeWhere((c) => c.id == child.id);
+      _unsaved.removeWhere((_, s) => s.childId == child.id);
+      if (_selectedChildId == child.id) {
+        _selectedChildId = _children.firstOrNull?.id;
+        _watchSessions();
+      }
+      _emit();
+    } finally {
+      _deletingChild = false;
+    }
+  }
+
+  Future<void> _retryPendingChildCleanup() async {
+    if (!childDeletionEnabled || user == null) return;
+    final owner = user!.uid;
+    try {
+      final cleanup = ChildLocalCleanup();
+      for (final child in await cleanup.pending(owner)) {
+        if (_disposed || user?.uid != owner) return;
+        await ChildDeletionService().delete(owner, child);
+        await cleanup.clear(
+          owner,
+          child,
+          photos,
+          () => !_disposed && user?.uid == owner,
+        );
+      }
+    } catch (_) {
+      /* Journal retained for the next authenticated retry. */
     }
   }
 
@@ -559,6 +699,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    PersonalizedRoutineStore.revision.removeListener(_routineChanged);
     _disposed = true;
     photos.dispose();
     _epoch++;
@@ -572,6 +713,8 @@ class AppState extends ChangeNotifier {
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState? state, required super.child})
     : super(notifier: state);
+  static AppState? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()?.notifier;
   static AppState of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }

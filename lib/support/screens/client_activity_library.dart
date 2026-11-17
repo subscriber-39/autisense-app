@@ -3,34 +3,59 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../state/app_state.dart';
 import '../../widgets/info_card.dart';
 import '../../core/l10n/app_localizations.dart';
+import '../services/client_activity_catalog.dart';
+import '../models/activity_guidance.dart';
+import '../widgets/activity_guidance_view.dart';
 
-class ClientActivityLibrary extends StatelessWidget {
-  const ClientActivityLibrary({super.key});
+class ClientActivityLibrary extends StatefulWidget {
+  const ClientActivityLibrary({super.key, this.catalogLoader});
+  final Future<List<Map<String, dynamic>>> Function()? catalogLoader;
+  @override
+  State<ClientActivityLibrary> createState() => _ClientActivityLibraryState();
+}
+
+class _ClientActivityLibraryState extends State<ClientActivityLibrary> {
+  late Future<List<Map<String, dynamic>>> request;
+  @override
+  void initState() {
+    super.initState();
+    request = load();
+  }
+
+  Future<List<Map<String, dynamic>>> load() =>
+      widget.catalogLoader?.call() ?? ClientActivityCatalog.load();
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const AppText('Activity library')),
-    body: FutureBuilder<String>(
-      future: rootBundle.loadString('assets/exercises/catalog.json'),
+    body: FutureBuilder<List<Map<String, dynamic>>>(
+      future: request,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(
-            child: AppText(
-              'Activities could not load. Please reopen the library.',
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const AppText('Activities could not load. Please try again.'),
+                TextButton(
+                  onPressed: () => setState(() {
+                    request = load();
+                  }),
+                  child: const AppText('Retry'),
+                ),
+              ],
             ),
           );
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final activities = (jsonDecode(snapshot.data!)['activities'] as List)
-            .cast<Map<String, dynamic>>();
+        final activities = snapshot.data!;
         return ListView(
           children: [
             const Padding(
@@ -46,8 +71,15 @@ class ClientActivityLibrary extends StatelessWidget {
                       ? Icons.menu_book
                       : Icons.play_circle_outline,
                 ),
-                title: Text(item['title']),
-                subtitle: Text('${item['domain']} · Q${item['question']}'),
+                title: Text(
+                  item['title'],
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  '${activityDomainLabel(item['domain'])} • Q${item['question']}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 onTap: () {
                   final app = AppScope.of(context);
                   final child = app.selectedChild;
@@ -75,9 +107,16 @@ class ClientActivityDetail extends StatefulWidget {
     super.key,
     required this.item,
     required this.owner,
+    this.participationLoader,
+    this.participationSaver,
+    this.participationReadOnly = false,
   });
   final Map<String, dynamic> item;
   final String owner;
+  final Future<Map<String, dynamic>?> Function()? participationLoader;
+  final Future<void> Function(String status, String comfort, String notes)?
+  participationSaver;
+  final bool participationReadOnly;
   @override
   State<ClientActivityDetail> createState() => _ClientActivityDetailState();
 }
@@ -86,10 +125,11 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
     with WidgetsBindingObserver {
   VideoPlayerController? player;
   String? error;
-  bool loading = false, saving = false, restoring = true;
+  bool loading = false, saving = false, restoring = true, routineSaved = false;
   String participation = 'Offered', comfort = 'Uncertain';
   final notes = TextEditingController();
   File? record;
+  final participationKey = GlobalKey();
   @override
   void initState() {
     super.initState();
@@ -100,6 +140,17 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
 
   Future<void> loadRecord() async {
     try {
+      if (widget.participationLoader != null) {
+        final d = await widget.participationLoader!();
+        if (mounted && d != null) {
+          setState(() {
+            participation = d['participation'];
+            comfort = d['comfort'];
+            notes.text = d['notes'];
+          });
+        }
+        return;
+      }
       final dir = await getApplicationSupportDirectory();
       final key = sha256.convert(
         utf8.encode('${widget.owner}/${widget.item['id']}'),
@@ -142,8 +193,25 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
   }
 
   Future<void> save() async {
+    if (saving || restoring) return;
+    if (widget.participationSaver != null && participation == 'Offered') {
+      setState(
+        () => error = 'Choose Participated, Declined, Stopped early or Skipped to record a final response.',
+      );
+      return;
+    }
     setState(() => saving = true);
     try {
+      if (widget.participationReadOnly) {
+        throw StateError('This day is read-only');
+      }
+      if (widget.participationSaver != null) {
+        await widget.participationSaver!(participation, comfort, notes.text);
+        if (mounted) {
+          setState(() => routineSaved = true);
+        }
+        return;
+      }
       if (record == null) throw StateError('Storage unavailable');
       final file = File('${record!.path}.tmp');
       await file.writeAsString(
@@ -245,54 +313,95 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
       );
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.item['title'])),
+    appBar: AppBar(
+      title: Text(
+        widget.item['title'],
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+    ),
     body: ScreenContent(
       children: [
-        Text('${widget.item['domain']} · Q${widget.item['question']}'),
+        Text(
+          '${activityDomainLabel(widget.item['domain'])} • Q${widget.item['question']}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         if (restoring)
           const LinearProgressIndicator(
             key: ValueKey('restoring-participation'),
           ),
         if (loading) const LinearProgressIndicator(),
         if (error != null) Text(error!),
-        if (player?.value.isInitialized == true) controls(player!),
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Text(
-            widget.item['guidance'] ?? 'Client-supplied supporting video. Watch together if your child is interested. Participation is optional.',
+        if (widget.participationSaver != null && !widget.participationReadOnly)
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.edit_note),
+            label: const AppText('Record participation'),
+            onPressed: restoring
+                ? null
+                : () => Scrollable.ensureVisible(
+                    participationKey.currentContext!,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    alignment: 0,
+                  ),
           ),
+        if (player?.value.isInitialized == true) controls(player!),
+        ActivityGuidanceView(
+          guidance: ActivityGuidance.fromActivity(widget.item),
         ),
-        const SizedBox(height: 16),
-        const AppText('Participation'),
+        SizedBox(key: participationKey, height: 16),
+        AppText(
+          'Participation',
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
         Wrap(
           children: [
             for (final value in [
-              'Offered',
+              if (widget.participationSaver == null) 'Offered',
               'Participated',
               'Declined',
               'Stopped early',
+              if (widget.participationSaver != null) 'Skipped',
             ])
               ChoiceChip(
                 label: AppText(value),
                 selected: participation == value,
-                onSelected: (_) => setState(() => participation = value),
+                onSelected: widget.participationReadOnly
+                    ? null
+                    : (_) => setState(() {
+                        participation = value;
+                        routineSaved = false;
+                      }),
               ),
           ],
         ),
-        const AppText('Comfort'),
+        AppText(
+          'Comfort',
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.bold),
+        ),
         Wrap(
           children: [
             for (final value in ['Comfortable', 'Uncertain', 'Distressed'])
               ChoiceChip(
                 label: AppText(value),
                 selected: comfort == value,
-                onSelected: (_) => setState(() => comfort = value),
+                onSelected: widget.participationReadOnly
+                    ? null
+                    : (_) => setState(() {
+                        comfort = value;
+                        routineSaved = false;
+                      }),
               ),
           ],
         ),
         TextField(
-          enabled: !restoring,
+          enabled: !restoring && !widget.participationReadOnly,
           controller: notes,
+          onChanged: (_) {
+            if (routineSaved) setState(() => routineSaved = false);
+          },
           maxLength: 2000,
           maxLines: 3,
           decoration: const InputDecoration(labelText: 'Optional notes'),
@@ -300,8 +409,16 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
         const AppText(
           'Private participation notes are stored on this device for this child. Declining does not reduce any score.',
         ),
+        if (routineSaved) const AppText('Saved on this device'),
         FilledButton(
-          onPressed: saving || restoring ? null : save,
+          onPressed:
+              saving ||
+                  restoring ||
+                  widget.participationReadOnly ||
+                  (widget.participationSaver != null &&
+                      participation == 'Offered')
+              ? null
+              : save,
           child: AppText(saving ? 'Saving...' : 'Save participation'),
         ),
       ],

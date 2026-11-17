@@ -1,3 +1,8 @@
+> Local-only pending deletion change (2026-11-17): server tombstones now block
+> child recreation/updates and descendant access during/after recursive deletion.
+> These paired rules and the new trusted function have NOT been deployed. See
+> FIFTEEN_DAY_AND_DELETION_FIX.md before any activation. Client deletion remains off.
+
 # Firestore authorization rules
 
 ## Current AutiSense reconciliation deployment
@@ -54,9 +59,13 @@ service cloud.firestore {
     function parentExists(parentId) {
       return exists(/databases/$(database)/documents/parents/$(parentId));
     }
+    // Server tombstones prevent offline queued writes resurrecting deleted data.
+    function childWritable(parentId, childId) {
+      return !exists(/databases/$(database)/documents/parents/$(parentId)/child_deletions/$(childId));
+    }
     function ownsChild(parentId, childId) {
       let path = /databases/$(database)/documents/parents/$(parentId)/children/$(childId);
-      return owner(parentId) && parentExists(parentId) && exists(path)
+      return owner(parentId) && parentExists(parentId) && childWritable(parentId,childId) && exists(path)
         && get(path).data.parentId == parentId && get(path).data.id == childId;
     }
     function validParent(parentId) {
@@ -77,7 +86,8 @@ service cloud.firestore {
         && d.keys().hasOnly(['id', 'parentId', 'fullName', 'dateOfBirth',
           'ageYears', 'ageMonths', 'gender', 'familyAsdHistory',
           'previousDiagnosis', 'primaryLanguage', 'medicalConditions',
-          'createdAt', 'updatedAt'])
+          'createdAt', 'updatedAt', 'archived'])
+        && (!('archived' in d) || d.archived is bool)
         && d.id == childId && d.parentId == parentId
         && d.fullName is string && d.fullName.size() > 0
         && d.dateOfBirth is timestamp && d.dateOfBirth <= request.time
@@ -366,10 +376,14 @@ service cloud.firestore {
       allow delete: if false;
       match /children/{childId} {
         allow read: if owner(parentId) && parentExists(parentId);
-        allow create: if owner(parentId) && parentExists(parentId)
+        allow create: if owner(parentId) && parentExists(parentId) && childWritable(parentId,childId)
           && validChild(parentId, childId);
-        allow update: if owner(parentId) && parentExists(parentId) && validChild(parentId, childId)
-          && request.resource.data.createdAt == resource.data.createdAt;
+        allow update: if owner(parentId) && parentExists(parentId) && childWritable(parentId,childId) && validChild(parentId, childId)
+          && request.resource.data.createdAt == resource.data.createdAt
+          // Old/stale full-document writes cannot silently unarchive a profile.
+          && (request.resource.data.get('archived', false) == resource.data.get('archived', false)
+            || (request.resource.data.keys().hasAll(['archived'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archived'])));
         allow delete: if false;
         match /exercise_content/{contentId} {
           allow read: if ownsChild(parentId,childId);

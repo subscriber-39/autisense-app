@@ -1,0 +1,35 @@
+{
+  "version": "0.9.0+10",
+  "analyzer": "No issues found",
+  "flutterTestsPassed": 458,
+  "androidTestsPassed": 11,
+  "androidTestBreakdown": {
+    "all40DetailScreens": 1,
+    "motorAndSpeechCaptureCases": 2,
+    "responsiveCases": 6,
+    "playerParticipationCases": 2
+  },
+  "activityScreensChecked": 40,
+  "documentGuidanceBlocksPreserved": 16,
+  "questionsUnchanged": true,
+  "catalogUnchanged": true,
+  "concernResponseHiddenInPresentationOnly": true,
+  "motorQ2ActualAndroidVerified": true,
+  "speechQ9ActualAndroidVerified": true,
+  "responsiveCoverage": [
+    "360dp",
+    "390dp",
+    "large text 2x",
+    "dark",
+    "Urdu RTL",
+    "landscape"
+  ],
+  "finalNamedApkInstalledAndVisuallyChecked": true,
+  "installedApkHashMatches": true,
+  "sha256": "64265c3fa22a2a895a160bdcaa784a5efeaa9e4c319ab9c80d623624c07cc42a",
+  "videosUnchanged": 18,
+  "modelHashesUnchanged": true,
+  "new15DayProgramDisabled": true,
+  "physicalDeviceTested": false,
+  "previousApprovedApksPreserved": true
+}

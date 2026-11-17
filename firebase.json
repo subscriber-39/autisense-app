@@ -1,35 +1,49 @@
-﻿{
-    "flutter":  {
-                    "platforms":  {
-                                      "android":  {
-                                                      "default":  {
-                                                                      "projectId":  "autism-care-app-a7c34",
-                                                                      "appId":  "1:639237700739:android:a54bc978ee99a3d42a2fb6",
-                                                                      "fileOutput":  "android/app/google-services.json"
-                                                                  }
-                                                  },
-                                      "dart":  {
-                                                   "lib/firebase_options.dart":  {
-                                                                                     "projectId":  "autism-care-app-a7c34",
-                                                                                     "configurations":  {
-                                                                                                            "android":  "1:639237700739:android:a54bc978ee99a3d42a2fb6",
-                                                                                                            "ios":  "1:639237700739:ios:e5c51634dd1fc1f52a2fb6"
-                                                                                                        }
-                                                                                 }
-                                               }
-                                  }
-                },
-    "firestore":  {
-                      "rules":  "firestore.rules"
-                  },
-    "emulators":  {
-                      "firestore":  {
-                                        "host":  "127.0.0.1",
-                                        "port":  8085
-                                    },
-                      "ui":  {
-                                 "enabled":  false
-                             },
-                      "singleProjectMode":  true
-                  }
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "autism-care-app-a7c34",
+          "appId": "1:639237700739:android:a54bc978ee99a3d42a2fb6",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "autism-care-app-a7c34",
+          "configurations": {
+            "android": "1:639237700739:android:a54bc978ee99a3d42a2fb6",
+            "ios": "1:639237700739:ios:e5c51634dd1fc1f52a2fb6"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8085
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true,
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9099
+    },
+    "functions": {
+      "host": "127.0.0.1",
+      "port": 5001
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "autisense-trusted"
+    }
+  ]
 }
