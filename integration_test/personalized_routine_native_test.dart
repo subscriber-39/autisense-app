@@ -135,12 +135,27 @@ void main() {
         FocusManager.instance.primaryFocus?.unfocus();
         await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
         await t.pumpAndSettle();
-        await t.ensureVisible(find.text('Save participation'));
+        final saveParticipation = find.widgetWithText(
+          FilledButton,
+          'Save participation',
+        );
+        await t.ensureVisible(saveParticipation);
         await t.pumpAndSettle();
-        await t.tap(find.text('Save participation'));
-        await waitFor(t, find.text('Saved on this device'));
-        await t.pumpAndSettle();
-        await t.pageBack();
+        for (
+          var i = 0;
+          i < 5 && saveParticipation.hitTestable().evaluate().isEmpty;
+          i++
+        ) {
+          await t.drag(find.byType(Scrollable).first, const Offset(0, -180));
+          await t.pumpAndSettle();
+        }
+        expect(saveParticipation.hitTestable(), findsOneWidget);
+        await t.tap(saveParticipation.hitTestable());
+        final confirmation = find.text('Participation saved');
+        for (var i = 0; i < 100 && confirmation.evaluate().isEmpty; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        expect(confirmation, findsWidgets);
         await t.pumpAndSettle();
         await t.ensureVisible(find.text('Finish Day and Continue'));
         await t.tap(find.text('Finish Day and Continue'));
@@ -175,8 +190,18 @@ void main() {
       expect(r.snapshot.toString(), initial);
       expect(r.complete, true);
       expect(r.completedActivities, 14);
-      await t.ensureVisible(find.text('Review Your Child’s Progress'));
-      await t.tap(find.text('Review Your Child’s Progress'));
+      final review = find.widgetWithText(
+        FilledButton,
+        'Review Your Child’s Progress',
+      );
+      await t.ensureVisible(review);
+      await t.pumpAndSettle();
+      for (var i = 0; i < 5 && review.hitTestable().evaluate().isEmpty; i++) {
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -180));
+        await t.pumpAndSettle();
+      }
+      expect(review.hitTestable(), findsOneWidget);
+      await t.tap(review.hitTestable());
       await t.pumpAndSettle();
       expect(
         find.text(

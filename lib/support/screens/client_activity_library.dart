@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
@@ -124,7 +125,7 @@ class ClientActivityDetail extends StatefulWidget {
 class _ClientActivityDetailState extends State<ClientActivityDetail>
     with WidgetsBindingObserver {
   VideoPlayerController? player;
-  String? error;
+  String? error, videoError;
   bool loading = false, saving = false, restoring = true, routineSaved = false;
   String participation = 'Offered', comfort = 'Uncertain';
   final notes = TextEditingController();
@@ -176,7 +177,11 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
   }
 
   Future<void> loadVideo() async {
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      videoError = null;
+    });
+    await player?.dispose();
     final next = VideoPlayerController.asset(widget.item['videoAsset']);
     player = next;
     try {
@@ -186,7 +191,7 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
       if (mounted) {
         setState(() {
           loading = false;
-          error = 'Video unavailable. Written guidance remains available.';
+          videoError = 'Video unavailable. Written guidance remains available.';
         });
       }
     }
@@ -207,8 +212,19 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
       }
       if (widget.participationSaver != null) {
         await widget.participationSaver!(participation, comfort, notes.text);
+        final saved = await widget.participationLoader?.call();
+        if (saved == null ||
+            saved['participation'] != participation ||
+            saved['comfort'] != comfort ||
+            saved['notes'] != notes.text) {
+          throw StateError('Participation readback did not match');
+        }
         if (mounted) {
-          setState(() => routineSaved = true);
+          setState(() {
+            routineSaved = true;
+            error = null;
+          });
+          Navigator.pop(context, true);
         }
         return;
       }
@@ -229,7 +245,10 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
           const SnackBar(content: AppText('Saved on this device')),
         );
       }
-    } catch (_) {
+    } catch (exception) {
+      debugPrint(
+        '[routine] Participation save/readback failed: ${exception.runtimeType}',
+      );
       if (mounted) {
         setState(() => error = 'Participation could not save. Please retry.');
       }
@@ -251,65 +270,98 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
     super.dispose();
   }
 
+  String videoTime(Duration value) {
+    final minutes = value.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final hours = value.inHours;
+    return hours == 0
+        ? '$minutes:$seconds'
+        : '${hours.toString().padLeft(2, '0')}:$minutes:$seconds';
+  }
+
+  Future<void> openFullscreen(VideoPlayerController p) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            _ActivityFullscreenVideo(controller: p, controls: controls),
+      ),
+    );
+    await p.pause();
+  }
+
   Widget controls(VideoPlayerController p, {bool fullscreen = false}) =>
       ValueListenableBuilder<VideoPlayerValue>(
         valueListenable: p,
-        builder: (context, v, _) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (fullscreen)
-              SizedBox(
-                height: MediaQuery.sizeOf(context).height * .45,
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: v.aspectRatio,
-                    child: VideoPlayer(p),
-                  ),
-                ),
-              )
-            else
-              AspectRatio(aspectRatio: v.aspectRatio, child: VideoPlayer(p)),
-            VideoProgressIndicator(
-              p,
-              allowScrubbing: true,
-              padding: const EdgeInsets.all(16),
-            ),
-            Text('${v.position.inSeconds}s / ${v.duration.inSeconds}s'),
-            Wrap(
+        builder: (context, v, _) {
+          final surface = AspectRatio(
+            aspectRatio: v.aspectRatio == 0 ? 16 / 9 : v.aspectRatio,
+            child: Stack(
+              fit: StackFit.expand,
+              alignment: Alignment.center,
               children: [
-                TextButton(
-                  onPressed: () => v.isPlaying ? p.pause() : p.play(),
-                  child: AppText(v.isPlaying ? 'Pause' : 'Play'),
-                ),
-                TextButton(
-                  onPressed: () async {
-                    await p.seekTo(Duration.zero);
-                    await p.play();
-                  },
-                  child: const AppText('Replay'),
-                ),
-                if (!fullscreen)
-                  TextButton(
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => Scaffold(
-                            appBar: AppBar(title: const AppText('Video')),
-                            body: SingleChildScrollView(
-                              child: controls(p, fullscreen: true),
-                            ),
-                          ),
-                        ),
-                      );
-                      await p.pause();
-                    },
-                    child: const AppText('Fullscreen'),
+                ColoredBox(color: Colors.black, child: VideoPlayer(p)),
+                if (v.isBuffering)
+                  const Center(child: CircularProgressIndicator()),
+                Center(
+                  child: IconButton.filledTonal(
+                    key: const ValueKey('activity-video-play-pause'),
+                    iconSize: 42,
+                    tooltip: v.isPlaying ? 'Pause video' : 'Play video',
+                    onPressed: () => v.isPlaying ? p.pause() : p.play(),
+                    icon: Icon(v.isPlaying ? Icons.pause : Icons.play_arrow),
                   ),
+                ),
               ],
             ),
-          ],
-        ),
+          );
+          return Column(
+            mainAxisSize: fullscreen ? MainAxisSize.max : MainAxisSize.min,
+            children: [
+              if (fullscreen)
+                Expanded(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: surface,
+                    ),
+                  ),
+                )
+              else
+                surface,
+              VideoProgressIndicator(
+                p,
+                key: const ValueKey('activity-video-progress'),
+                allowScrubbing: true,
+                padding: const EdgeInsets.all(16),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${videoTime(v.position)} / ${videoTime(v.duration)}',
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('activity-video-replay'),
+                    onPressed: () async {
+                      await p.seekTo(Duration.zero);
+                      await p.play();
+                    },
+                    child: const AppText('Replay'),
+                  ),
+                  if (!fullscreen)
+                    IconButton(
+                      key: const ValueKey('activity-video-fullscreen'),
+                      tooltip: 'Fullscreen',
+                      onPressed: () => openFullscreen(p),
+                      icon: const Icon(Icons.fullscreen),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
       );
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -331,6 +383,14 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
           ),
         if (loading) const LinearProgressIndicator(),
         if (error != null) Text(error!),
+        if (videoError != null) ...[
+          Text(videoError!),
+          TextButton.icon(
+            onPressed: loading ? null : loadVideo,
+            icon: const Icon(Icons.refresh),
+            label: const AppText('Retry video'),
+          ),
+        ],
         if (widget.participationSaver != null && !widget.participationReadOnly)
           FilledButton.tonalIcon(
             icon: const Icon(Icons.edit_note),
@@ -422,6 +482,57 @@ class _ClientActivityDetailState extends State<ClientActivityDetail>
           child: AppText(saving ? 'Saving...' : 'Save participation'),
         ),
       ],
+    ),
+  );
+}
+
+class _ActivityFullscreenVideo extends StatefulWidget {
+  const _ActivityFullscreenVideo({
+    required this.controller,
+    required this.controls,
+  });
+  final VideoPlayerController controller;
+  final Widget Function(VideoPlayerController, {bool fullscreen}) controls;
+
+  @override
+  State<_ActivityFullscreenVideo> createState() =>
+      _ActivityFullscreenVideoState();
+}
+
+class _ActivityFullscreenVideoState extends State<_ActivityFullscreenVideo> {
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.pause();
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    onPopInvokedWithResult: (_, result) => widget.controller.pause(),
+    child: Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: const AppText('Supporting video'),
+      ),
+      body: SafeArea(
+        child: SizedBox.expand(
+          child: widget.controls(widget.controller, fullscreen: true),
+        ),
+      ),
     ),
   );
 }

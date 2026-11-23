@@ -7,12 +7,17 @@ import '../../screens/referral/referral_screen.dart';
 import '../../screens/screening/screening_navigation.dart';
 import '../services/personalized_activity_routine.dart';
 import '../services/client_activity_catalog.dart';
-import '../services/parent_activity_planner.dart';
 import 'client_activity_library.dart';
 
-void routineReferral(BuildContext context) =>
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ReferralScreen()));
+Future<void> routineReferral(BuildContext context) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const AppText('Referral')),
+          body: const ReferralScreen(),
+        ),
+      ),
+    );
 const routineSafety =
     'Do not wait until Day 15 to seek help. For loss of skills, pain, repeated falls or other significant concerns, seek prompt professional assessment. Harmless stimming should not be forcibly suppressed.';
 
@@ -114,91 +119,6 @@ class _RoutineCardState extends State<PersonalizedRoutineCard> {
     }
   }
 
-  Future<void> archive() async {
-    try {
-      final plans = await ParentActivityPlanner().load(widget.owner);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const AppText('Earlier parent-selected routines'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const AppText(
-                    'Earlier records are retained as saved. They are not personalized screening-based routines.',
-                  ),
-                  if (plans.isEmpty)
-                    const AppText('No earlier routines on this device.'),
-                  for (var i = 0; i < plans.length; i++)
-                    ExpansionTile(
-                      title: AppText('Saved routine ${i + 1}'),
-                      children: [
-                        for (var day = 1; day <= 15; day++)
-                          ListTile(
-                            title: AppText('Day $day'),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final id
-                                    in plans[i].choices[day] ?? <String>[])
-                                  FutureBuilder<Map<String, dynamic>?>(
-                                    future: ParentActivityPlanner()
-                                        .participation(
-                                          ParentActivityPlanner().activityOwner(
-                                            widget.owner,
-                                            plans[i],
-                                            day,
-                                          ),
-                                          id,
-                                        ),
-                                    builder: (_, saved) => Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(id),
-                                        AppText(
-                                          saved.hasError
-                                              ? 'Saved participation unavailable.'
-                                              : saved.data?['participation'] ??
-                                                    'Not recorded',
-                                        ),
-                                        if (saved.data != null &&
-                                            (saved.data!['notes'] as String)
-                                                .isNotEmpty)
-                                          Text(saved.data!['notes']),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: const AppText('Close'),
-            ),
-          ],
-        ),
-      );
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => error = 'Earlier routine records could not load. Please retry.',
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final active = cycles?.where((r) => !r.complete).lastOrNull;
@@ -280,10 +200,6 @@ class _RoutineCardState extends State<PersonalizedRoutineCard> {
                   onPressed: () => view(cycles![i]),
                   child: AppText('Review saved routine ${i + 1}'),
                 ),
-            TextButton(
-              onPressed: archive,
-              child: const AppText('Earlier parent-selected routines'),
-            ),
           ],
         ),
       ),
@@ -379,20 +295,24 @@ class _RoutineScreenState extends State<PersonalizedRoutineScreen> {
   Future<void> activity(String id) async {
     final selectedDay = day, cycleId = r.id;
     final item = catalog!.firstWhere((a) => a['id'] == id);
-    final existing = r.record(day, id);
-    await Navigator.push(
+    final saved = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<void>(
+      MaterialPageRoute<bool>(
         builder: (_) => ClientActivityDetail(
           item: item,
           owner: widget.owner,
-          participationLoader: () async => existing == null
-              ? null
-              : {
-                  'participation': existing['status'],
-                  'comfort': existing['comfort'],
-                  'notes': existing['notes'],
-                },
+          participationLoader: () async {
+            final all = await widget.store.load(widget.owner);
+            final latest = all.firstWhere((value) => value.id == cycleId);
+            final record = latest.record(selectedDay, id);
+            return record == null
+                ? null
+                : {
+                    'participation': record['status'],
+                    'comfort': record['comfort'],
+                    'notes': record['notes'],
+                  };
+          },
           participationReadOnly:
               !r.available(day, now) || r.finished.containsKey('$day'),
           participationSaver: (status, comfort, notes) async {
@@ -411,6 +331,12 @@ class _RoutineScreenState extends State<PersonalizedRoutineScreen> {
       ),
     );
     if (mounted) await load();
+    if (mounted && saved == true) {
+      final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+      messenger.showSnackBar(
+        const SnackBar(content: AppText('Participation saved')),
+      );
+    }
   }
 
   Future<void> followUp() async {

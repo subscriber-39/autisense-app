@@ -22,12 +22,7 @@ class ScreeningSummary extends StatelessWidget {
       child: PrimaryButton(
         label: active != null ? 'Resume Screening' : 'Start Screening',
         loading: state.saving,
-        onPressed:
-            state.loadingSessions ||
-                state.sessionError != null ||
-                state.dataError != null
-            ? null
-            : onStart,
+        onPressed: state.saving ? null : onStart,
       ),
     );
   }

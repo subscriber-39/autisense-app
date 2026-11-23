@@ -37,6 +37,14 @@ class HomeScreen extends StatelessWidget {
         support = SupportScope.of(context),
         child = AppScope.of(context).selectedChild;
     final now = DateTime.now(), cycle = support?.data.latest;
+    Future<void> startScreening() async {
+      if (child == null) {
+        await register(context);
+        return;
+      }
+      await openScreening(context, onNavigate: onNavigate);
+    }
+
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: AppMotion.duration(context),
@@ -160,10 +168,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-          if (child != null)
-            ScreeningSummary(
-              onStart: () => openScreening(context, onNavigate: onNavigate),
-            ),
+          if (child != null) ScreeningSummary(onStart: startScreening),
           LayoutBuilder(
             builder: (context, box) {
               final stacked = MediaQuery.textScalerOf(context).scale(14) > 21;
@@ -177,16 +182,20 @@ class HomeScreen extends StatelessWidget {
                       state.activeSession == null
                           ? 'Start Screening'
                           : 'Resume Screening',
-                      1,
+                      startScreening,
                     ),
-                    (LucideIcons.chartNoAxesCombined, 'View Progress', 2),
+                    (
+                      LucideIcons.chartNoAxesCombined,
+                      'View Progress',
+                      () async => onNavigate(2),
+                    ),
                   ])
                     SizedBox(
                       width: stacked ? box.maxWidth : (box.maxWidth - 12) / 2,
                       child: _QuickAction(
                         icon: action.$1,
                         label: action.$2,
-                        onTap: () => onNavigate(action.$3),
+                        onTap: action.$3,
                       ),
                     ),
                 ],
