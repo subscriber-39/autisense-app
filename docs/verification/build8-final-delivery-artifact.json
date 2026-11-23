@@ -1,0 +1,23 @@
+{
+  "version": "0.9.0+8",
+  "buildMode": "normal app debug/client-review; no integration-test entrypoint",
+  "projectApk": "C:\\Users\\muhammadhammad\\develop\\projects\\autism_care_app\\build\\client-review\\AutiSense-v0.9.0-Client-Review-Build8-Final.apk",
+  "desktopApk": "C:\\Users\\muhammadhammad\\Desktop\\AutiSense-v0.9.0-Client-Review-Build8-Final.apk",
+  "bytes": 477664052,
+  "sha256": "37daa38b0b3f12e6396ae238bf2749d4789c71e0a51dcb6bc0847fb32b68552e",
+  "signatureValid": true,
+  "copiesMatch": true,
+  "zipValid": true,
+  "bundledRebuiltModels": {
+    "social": "edd770d3edde63899ed5111f00ea7dfa311da29e7aa272c815bc878aa04102d1",
+    "speech": "593118af7d9885c1dc9d3c552f278445428bdc6a8812e4078fddfcd0cc40f2c3",
+    "cognitive": "db997eb0b8bbc238d4559802ffd47123b6413caf8115d4daddb13f77c615cc40",
+    "motor": "d920461fd07c1d4ef17ecfb44f7e04478212ca2bad1cbf26e0f2de901902f7e7"
+  },
+  "invalidOriginalsBundled": false,
+  "originalSourceHashesPreserved": true,
+  "build7AndRefinedApksPreserved": true,
+  "installedApkHashMatches": true,
+  "videoAssetCount": 18,
+  "activityCount": 40
+}

@@ -1,3 +1,6 @@
+import '../../services/child_deletion_service.dart';
+import '../delete_child_action.dart';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -70,6 +73,11 @@ class ChildProfileCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (childDeletionEnabled)
+                DeleteChildAction(
+                  name: child.fullName,
+                  onDelete: () => app.deleteChild(child),
+                ),
               if (app.children.length > 1)
                 IconButton(
                   tooltip: context.tr('Switch child'),

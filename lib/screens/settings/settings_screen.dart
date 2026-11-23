@@ -10,6 +10,7 @@ import '../../widgets/info_card.dart';
 import '../../widgets/language_selector.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/brand_logo.dart';
+import '../../widgets/child_archive_action.dart';
 import '../../support/widgets/notification_settings.dart';
 import '../child_registration/child_registration_screen.dart';
 
@@ -66,6 +67,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const NotificationSettings(),
+        TextButton.icon(
+          icon: const Icon(Icons.archive_outlined),
+          label: const AppText('Archived children'),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => const ArchivedChildrenScreen(),
+            ),
+          ),
+        ),
         InfoCard(
           title: 'Child profiles',
           message: 'Select a profile on Home to view that child’s records.',

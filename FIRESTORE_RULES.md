@@ -1,3 +1,8 @@
+> Local-only pending deletion change (2026-11-17): server tombstones now block
+> child recreation/updates and descendant access during/after recursive deletion.
+> These paired rules and the new trusted function have NOT been deployed. See
+> FIFTEEN_DAY_AND_DELETION_FIX.md before any activation. Client deletion remains off.
+
 # Firestore authorization rules
 
 ## Current AutiSense reconciliation deployment
@@ -54,9 +59,13 @@ service cloud.firestore {
     function parentExists(parentId) {
       return exists(/databases/$(database)/documents/parents/$(parentId));
     }
+    // Server tombstones prevent offline queued writes resurrecting deleted data.
+    function childWritable(parentId, childId) {
+      return !exists(/databases/$(database)/documents/parents/$(parentId)/child_deletions/$(childId));
+    }
     function ownsChild(parentId, childId) {
       let path = /databases/$(database)/documents/parents/$(parentId)/children/$(childId);
-      return owner(parentId) && parentExists(parentId) && exists(path)
+      return owner(parentId) && parentExists(parentId) && childWritable(parentId,childId) && exists(path)
         && get(path).data.parentId == parentId && get(path).data.id == childId;
     }
     function validParent(parentId) {
@@ -77,7 +86,8 @@ service cloud.firestore {
         && d.keys().hasOnly(['id', 'parentId', 'fullName', 'dateOfBirth',
           'ageYears', 'ageMonths', 'gender', 'familyAsdHistory',
           'previousDiagnosis', 'primaryLanguage', 'medicalConditions',
-          'createdAt', 'updatedAt'])
+          'createdAt', 'updatedAt', 'archived'])
+        && (!('archived' in d) || d.archived is bool)
         && d.id == childId && d.parentId == parentId
         && d.fullName is string && d.fullName.size() > 0
         && d.dateOfBirth is timestamp && d.dateOfBirth <= request.time
@@ -104,9 +114,9 @@ service cloud.firestore {
         && d.currentQuestionIndex >= 0 && d.currentQuestionIndex < 40
         && d.answers is list && d.answers.size() <= 40
         && d.questionnaireVersion in ['development-v1', 'autisense_screening_10x4_v1']
-        && d.classifierVersion in ['development-v1', 'unscored-v1', 'questionnaire-ml-v1']
-        && (d.questionnaireVersion == 'development-v1' || (d.classifierVersion in ['unscored-v1', 'questionnaire-ml-v1'] && validCurrentAnswers(d.answers)))
-        && (d.classifierVersion != 'questionnaire-ml-v1' || d.questionnaireVersion == 'autisense_screening_10x4_v1')
+        && d.classifierVersion in ['development-v1', 'unscored-v1', 'questionnaire-ml-v1', 'questionnaire-ensemble-v1']
+        && (d.questionnaireVersion == 'development-v1' || (d.classifierVersion in ['unscored-v1', 'questionnaire-ml-v1', 'questionnaire-ensemble-v1'] && validCurrentAnswers(d.answers)))
+        && (!(d.classifierVersion in ['questionnaire-ml-v1', 'questionnaire-ensemble-v1']) || d.questionnaireVersion == 'autisense_screening_10x4_v1')
         && ((!d.isComplete && d.completedAt == null
             && d.totalScore == null && d.provisionalSeverity == null)
           || (d.isComplete && d.answers.size() == 40
@@ -114,7 +124,7 @@ service cloud.firestore {
             && ((d.classifierVersion == 'development-v1'
               && d.totalScore is int && d.totalScore >= 0 && d.totalScore <= 40
               && d.provisionalSeverity in ['No ASD Indicators', 'Mild', 'Moderate', 'Severe'])
-              || (d.classifierVersion in ['unscored-v1', 'questionnaire-ml-v1'] && d.totalScore == null
+              || (d.classifierVersion in ['unscored-v1', 'questionnaire-ml-v1', 'questionnaire-ensemble-v1'] && d.totalScore == null
                 && d.provisionalSeverity == null))));
     }
     function validCurrentAnswers(a) {
@@ -169,9 +179,33 @@ service cloud.firestore {
     }
     function validMLResult(parentId, childId, sessionId, resultId) {
       let session = get(/databases/$(database)/documents/parents/$(parentId)/children/$(childId)/screening_sessions/$(sessionId)).data;
-      return session.classifierVersion == 'questionnaire-ml-v1'
+      return session.classifierVersion == 'questionnaire-ensemble-v1'
+        ? validEnsembleResult(parentId, childId, sessionId, resultId, session)
+        : session.classifierVersion == 'questionnaire-ml-v1'
         ? validDomainMLResult(parentId, childId, sessionId, resultId, session)
         : validLegacyMLResult(parentId, childId, sessionId, resultId);
+    }
+    function validEnsemblePrediction(d, hash) {
+      return d is map
+        && d.keys().hasOnly(['riskScore','predictedClass','modelArtifactHash','inferenceStatus'])
+        && d.riskScore is int && d.riskScore >= 0 && d.riskScore <= 10
+        && d.modelArtifactHash == hash && d.inferenceStatus == 'success'
+        // Display score and source-table class are distinct; never recalculate the ensemble class here.
+        && d.predictedClass in ['Low','Mild','Moderate','Severe'];
+    }
+    function validEnsembleResult(p,c,s,id,session) {
+      let d = request.resource.data;
+      return id == 'questionnaire'
+        && d.keys().hasOnly(['id','sessionId','childId','parentId','createdAt','questionnaireVersion','resultMethod','domains'])
+        && d.id == id && d.sessionId == s && d.childId == c && d.parentId == p
+        && d.createdAt is timestamp && d.resultMethod == 'questionnaire_ensemble'
+        && d.questionnaireVersion == 'autisense_screening_10x4_v1'
+        && session.questionnaireVersion == d.questionnaireVersion && session.answers.size() == 40
+        && d.domains is map && d.domains.keys().hasOnly(['social','speech','cognitive','motor'])
+        && validEnsemblePrediction(d.domains.social, 'edd770d3edde63899ed5111f00ea7dfa311da29e7aa272c815bc878aa04102d1')
+        && validEnsemblePrediction(d.domains.speech, '593118af7d9885c1dc9d3c552f278445428bdc6a8812e4078fddfcd0cc40f2c3')
+        && validEnsemblePrediction(d.domains.cognitive, 'db997eb0b8bbc238d4559802ffd47123b6413caf8115d4daddb13f77c615cc40')
+        && validEnsemblePrediction(d.domains.motor, 'd920461fd07c1d4ef17ecfb44f7e04478212ca2bad1cbf26e0f2de901902f7e7');
     }
     function validDomainPrediction(d, hash) {
       let score = d.riskScore;
@@ -342,10 +376,14 @@ service cloud.firestore {
       allow delete: if false;
       match /children/{childId} {
         allow read: if owner(parentId) && parentExists(parentId);
-        allow create: if owner(parentId) && parentExists(parentId)
+        allow create: if owner(parentId) && parentExists(parentId) && childWritable(parentId,childId)
           && validChild(parentId, childId);
-        allow update: if owner(parentId) && parentExists(parentId) && validChild(parentId, childId)
-          && request.resource.data.createdAt == resource.data.createdAt;
+        allow update: if owner(parentId) && parentExists(parentId) && childWritable(parentId,childId) && validChild(parentId, childId)
+          && request.resource.data.createdAt == resource.data.createdAt
+          // Old/stale full-document writes cannot silently unarchive a profile.
+          && (request.resource.data.get('archived', false) == resource.data.get('archived', false)
+            || (request.resource.data.keys().hasAll(['archived'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archived'])));
         allow delete: if false;
         match /exercise_content/{contentId} {
           allow read: if ownsChild(parentId,childId);
@@ -387,7 +425,7 @@ service cloud.firestore {
             && request.resource.data.startedAt == resource.data.startedAt
             && (request.resource.data.classifierVersion == resource.data.classifierVersion
               || (resource.data.questionnaireVersion == 'development-v1'
-                && request.resource.data.classifierVersion != 'questionnaire-ml-v1'))
+                && !(request.resource.data.classifierVersion in ['questionnaire-ml-v1', 'questionnaire-ensemble-v1'])))
               && request.resource.data.questionnaireVersion == resource.data.questionnaireVersion
             // Identical retries of completed writes are safe; completed results are immutable.
             && (!resource.data.isComplete || request.resource.data == resource.data);

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:autism_care_app/ai/classifiers/domain_questionnaire_classifier.dart';
 import 'package:autism_care_app/ai/models/domain_models.dart';
+import 'package:autism_care_app/ai/services/ai_inference_service.dart';
+import 'package:autism_care_app/models/screening_session.dart';
 import 'package:autism_care_app/ai/services/ml_result_controller.dart';
 import 'package:autism_care_app/models/screening_question.dart';
 import 'package:autism_care_app/screens/screening/questionnaire_screen.dart';
@@ -26,6 +28,10 @@ void main() {
         final state = AppState(
           authService: FakeAuthService(current: parent),
           store: store,
+          // Explicit historical contract fixture, never a production fallback.
+          aiInference: AIInferenceService(
+            classifier: DomainQuestionnaireClassifier(),
+          ),
         );
         state.start();
         await flush();
@@ -34,6 +40,16 @@ void main() {
         final old = rubricFixture([0, 3, 6, 0]);
         store.sessions['old'] = old;
         final oldData = old.toMap();
+        await store.saveSession(
+          ScreeningSession(
+            sessionId: 'existing-build7-draft',
+            childId: 'child-a',
+            parentId: 'parent-a',
+            startedAt: DateTime(2026),
+            classifierVersion: DomainModels.sessionMethod,
+          ),
+        );
+        await flush();
         final draft = await state.startScreening();
         expect(draft.classifierVersion, DomainModels.sessionMethod);
         final scores = [0, 0, 0, 0]..[domain.index] = 8;
@@ -97,10 +113,7 @@ void main() {
           support: const SupportSnapshot(),
           createdAt: DateTime.now(),
         );
-        expect(
-          report.lines.join('\n'),
-          contains('Questionnaire-based ML screening'),
-        );
+        expect(report.lines.join('\n'), contains('Screening Summary'));
         final pdf = await ReportService().generate(report);
         expect(pdf.take(4), [37, 80, 68, 70]);
         expect(old.toMap(), oldData);

@@ -1,0 +1,18 @@
+const {test,after}=require('node:test');const assert=require('node:assert/strict');
+const {initializeApp}=require('firebase-admin/app');const {getFirestore}=require('firebase-admin/firestore');
+const {deleteOwnedChild}=require('../delete-child.cjs');
+if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8085' || !process.env.GCLOUD_PROJECT?.startsWith('demo-'))throw Error('Synthetic demo emulator only');
+initializeApp({projectId:process.env.GCLOUD_PROJECT});const db=getFirestore();
+const root='parents/qa-parent/children/qa-child';
+const fail=(code,message)=>Object.assign(Error(message),{code});
+async function seed(){await db.recursiveDelete(db.collection('parents'));await db.doc('parents/qa-parent').set({uid:'qa-parent'});await db.doc(root).set({id:'qa-child',parentId:'qa-parent'});for(const path of ['screening_sessions/s1','screening_sessions/s1/ml_results/result','exercise_cycles/c1','exercise_cycles/c1/days/1','assessments/a1','progress/p1','questionnaires/q1','unknown_future_records/r1','personalized_routines/routine-1','personalized_routines/routine-1/follow_ups/current','participation/receipt-1','follow_ups/follow-up-1'])await db.doc(`${root}/${path}`).set({synthetic:true});await db.doc('parents/qa-parent/children/sibling').set({id:'sibling',parentId:'qa-parent'});await db.doc('parents/other/children/qa-child').set({id:'qa-child',parentId:'other'});}
+function run(extra={}){return deleteOwnedChild({db,auth:{uid:'qa-parent'},data:{childId:'qa-child',confirmPermanent:true},timestamp:()=>new Date(),error:fail,...extra});}
+test('unauthenticated request rejected',async()=>{await assert.rejects(run({auth:null}),{code:'unauthenticated'});});
+test('explicit permanent confirmation required',async()=>{await assert.rejects(run({data:{childId:'qa-child'}}),{code:'invalid-argument'});});
+test('parent path injection rejected',async()=>{await assert.rejects(run({data:{childId:'../other',confirmPermanent:true}}),{code:'invalid-argument'});});
+test('foreign parent cannot delete owner subtree',async()=>{await seed();await assert.rejects(run({auth:{uid:'intruder'}}),{code:'permission-denied'});assert.equal((await db.doc(root).get()).exists,true);});
+test('mismatched parentId rejected',async()=>{await seed();await db.doc(root).update({parentId:'other'});await assert.rejects(run(),{code:'permission-denied'});});
+test('recursive subtree deletion preserves sibling, other parent and auth profile',async()=>{await seed();assert.equal((await run()).deleted,true);assert.equal((await db.doc(root).get()).exists,false);for(const c of await db.doc(root).listCollections())assert.equal((await c.get()).empty,true);assert.equal((await db.doc('parents/qa-parent/children/sibling').get()).exists,true);assert.equal((await db.doc('parents/other/children/qa-child').get()).exists,true);assert.equal((await db.doc('parents/qa-parent').get()).exists,true);});
+test('partial failure reports failure and idempotent retry completes',async()=>{await seed();await assert.rejects(run({afterLock:async()=>{await db.doc(`${root}/screening_sessions/s1`).delete();throw Error('synthetic failure');}}),{code:'unavailable'});assert.equal((await db.doc(root).get()).exists,true);assert.equal((await db.doc('parents/qa-parent/child_deletions/qa-child').get()).data().status,'deleting');assert.equal((await run()).deleted,true);assert.equal((await run()).deleted,true);});
+test('concurrent retries remain child scoped and idempotent',async()=>{await seed();const outcomes=await Promise.all([run(),run()]);assert.ok(outcomes.every(r=>r.deleted));assert.equal((await db.doc('parents/qa-parent/children/sibling').get()).exists,true);});
+after(()=>db.terminate());

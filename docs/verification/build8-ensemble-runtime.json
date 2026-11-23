@@ -1,0 +1,54 @@
+{
+  "social": {
+    "sha256": "e4354f186d07a2ed010146083dfee96b635613c4620023eb189de50df8078331",
+    "build7ControlLoadedAndClosed": true,
+    "error": "Invalid argument(s): Unable to create model from buffer",
+    "tested": 0,
+    "matches": 0,
+    "mismatches": 0,
+    "repeated": 0,
+    "maxProbabilitySumError": null,
+    "meanInferenceMicros": null,
+    "interpreterCreated": false,
+    "interpreterClosed": null
+  },
+  "speech": {
+    "sha256": "a6d4bc85d4ed0b678adf74a805363b922dcf6712bfcd2423d3b47e1c08fb56e0",
+    "build7ControlLoadedAndClosed": true,
+    "error": "Invalid argument(s): Unable to create model from buffer",
+    "tested": 0,
+    "matches": 0,
+    "mismatches": 0,
+    "repeated": 0,
+    "maxProbabilitySumError": null,
+    "meanInferenceMicros": null,
+    "interpreterCreated": false,
+    "interpreterClosed": null
+  },
+  "cognitive": {
+    "sha256": "728bac02e1815f2e3e0be95e9f7e00888a75c2f28a410fe865f02b5636c994d8",
+    "build7ControlLoadedAndClosed": true,
+    "error": "Invalid argument(s): Unable to create model from buffer",
+    "tested": 0,
+    "matches": 0,
+    "mismatches": 0,
+    "repeated": 0,
+    "maxProbabilitySumError": null,
+    "meanInferenceMicros": null,
+    "interpreterCreated": false,
+    "interpreterClosed": null
+  },
+  "motor": {
+    "sha256": "a752db6441c8b25a73db4b82f44fdeee6df24ac6161c422839ad95500ba9dabd",
+    "build7ControlLoadedAndClosed": true,
+    "error": "Invalid argument(s): Unable to create model from buffer",
+    "tested": 0,
+    "matches": 0,
+    "mismatches": 0,
+    "repeated": 0,
+    "maxProbabilitySumError": null,
+    "meanInferenceMicros": null,
+    "interpreterCreated": false,
+    "interpreterClosed": null
+  }
+}

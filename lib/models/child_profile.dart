@@ -22,6 +22,7 @@ class ChildProfile {
     this.parentId = '',
     this.createdAt,
     this.updatedAt,
+    this.archived = false,
   });
   final String id, fullName, medicalConditions;
   final DateTime dateOfBirth;
@@ -31,6 +32,7 @@ class ChildProfile {
   final String? photoPath;
   final String parentId;
   final DateTime? createdAt, updatedAt;
+  final bool archived;
   ChildProfile ownedBy(String uid) => ChildProfile(
     id: id,
     parentId: uid,
@@ -43,6 +45,7 @@ class ChildProfile {
     medicalConditions: medicalConditions,
     createdAt: createdAt ?? DateTime.now(),
     updatedAt: DateTime.now(),
+    archived: archived,
   );
   Map<String, dynamic> toMap({DateTime? now}) {
     final today = now ?? DateTime.now();
@@ -82,6 +85,7 @@ class ChildProfile {
     medicalConditions: map['medicalConditions'] as String? ?? '',
     createdAt: modelDate(map['createdAt']),
     updatedAt: modelDate(map['updatedAt']),
+    archived: map['archived'] == true,
   );
   static int ageInMonths(DateTime birth, DateTime today) {
     var months = (today.year - birth.year) * 12 + today.month - birth.month;

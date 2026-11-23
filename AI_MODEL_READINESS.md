@@ -1,3 +1,5 @@
+> Build 8 final acceptance (2026-11-11): version 0.9.0+8 uses the four official rebuilt ensemble exports for new screenings. Desktop and Android passed all 1024 inputs/domain with zero difference. Live save/restart/reload and final named APK verification passed. Historical Build 7 records stay unchanged. See [BUILD8_ENSEMBLE_INTEGRATION.md](BUILD8_ENSEMBLE_INTEGRATION.md) and [CLIENT_REVIEW_HANDOFF.md](CLIENT_REVIEW_HANDOFF.md). Build 7 notes below are historical.
+
 > Final packaging update (2026-09-16): the named Build 7 client-review APK has now been created, verified and smoke-tested. See [CLIENT_REVIEW_HANDOFF.md](CLIENT_REVIEW_HANDOFF.md) for the authoritative final paths, SHA-256 and checks. The integration notes below were recorded before final packaging.
 
 # Build 7 status — 2026-09-16

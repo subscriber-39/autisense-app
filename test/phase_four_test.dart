@@ -12,7 +12,6 @@ import 'package:autism_care_app/support/services/report_service.dart';
 import 'package:autism_care_app/support/services/support_repository.dart';
 import 'package:autism_care_app/support/services/referral_service.dart';
 import 'package:autism_care_app/support/state/support_controller.dart';
-import 'package:autism_care_app/core/constants/app_strings.dart';
 
 InterventionCycle cycleFixture({
   String id = 'cycle-1',
@@ -418,7 +417,7 @@ void main() {
       support: const SupportSnapshot(),
       createdAt: DateTime(2026),
     );
-    expect(report.lines, contains(AppStrings.disclaimer));
+    expect(report.lines, contains(CareReport.disclaimer));
     expect(report.lines.join(), isNot(contains('parentId')));
     final bytes = await ReportService().generate(report);
     expect(ascii.decode(bytes.take(5).toList()), '%PDF-');

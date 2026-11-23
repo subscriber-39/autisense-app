@@ -19,6 +19,7 @@ import 'package:autism_care_app/support/models/support_models.dart';
 import 'package:autism_care_app/support/services/report_service.dart';
 
 import 'client_reconciliation_test.dart' show rubricFixture;
+import 'build7_ml_test.dart' show newMLSession, fixtureDomainResult;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,12 +31,18 @@ void main() {
   );
   for (var domain = 0; domain < 4; domain++) {
     test('PDF Severe referral is independent for domain $domain', () {
-      final lines = report(rubricFixture(List.filled(4, 0)..[domain] = 8)).lines
-          .join('\n');
-      expect(lines, contains('professional referral recommended'));
-      expect(lines, contains('autisense_screening_10x4_v1'));
+      final session = newMLSession(List.filled(4, 0)..[domain] = 8);
+      final lines = CareReport(
+        childName: 'Test child',
+        screenings: [session],
+        results: [fixtureDomainResult(session)],
+        support: const SupportSnapshot(),
+        createdAt: DateTime(2026, 11, 11),
+      ).lines.join('\n');
+      expect(lines, contains(CareReport.referralGuidance));
+      expect(lines, isNot(contains('autisense_screening_10x4_v1')));
       expect('/10'.allMatches(lines).length, 4);
-      expect(lines, contains('combined output is unavailable'));
+      expect(lines, isNot(contains('combined output')));
       for (final forbidden in [
         '/15',
         '/60',
@@ -58,9 +65,10 @@ void main() {
       provisionalSeverity: 'Moderate',
     );
     final lines = report(historical).lines.join('\n');
-    expect(lines, contains('historical-v1'));
-    expect(lines, contains('stored test score 42'));
-    expect(lines, contains('Screening completed: Not recorded'));
+    expect(lines, isNot(contains('historical-v1')));
+    expect(lines, contains('Recorded score: 42'));
+    expect(lines, contains('Recorded result: Moderate'));
+    expect(lines, contains('Screening date: Not recorded'));
     expect(lines, isNot(contains('/40')));
     expect(lines, isNot(contains('Project screening rubric -')));
   });

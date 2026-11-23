@@ -34,6 +34,14 @@ const domainResult = (uid='parent-a') => ({id:'questionnaire',sessionId:'session
    riskScore:[9,7,7,5][i],predictedClass:['Severe','Moderate','Moderate','Mild'][i],
    modelArtifactHash:domainHashes[domain],inferenceStatus:'success'}]))});
 const currentAnswers=()=>Array.from({length:40},(_,i)=>({questionNumber:i+1,domain:['social','speech','cognitive','motor'][Math.floor(i/10)],questionText:`Security fixture ${i+1}`,response:false,answeredAt:date}));
+const ensembleHashes = {
+ social:'edd770d3edde63899ed5111f00ea7dfa311da29e7aa272c815bc878aa04102d1',
+ speech:'593118af7d9885c1dc9d3c552f278445428bdc6a8812e4078fddfcd0cc40f2c3',
+ cognitive:'db997eb0b8bbc238d4559802ffd47123b6413caf8115d4daddb13f77c615cc40',
+ motor:'d920461fd07c1d4ef17ecfb44f7e04478212ca2bad1cbf26e0f2de901902f7e7',
+};
+const ensembleSession=()=>({...mlSession(),classifierVersion:'questionnaire-ensemble-v1'});
+const ensembleResult=()=>({...domainResult(),resultMethod:'questionnaire_ensemble',domains:Object.fromEntries(Object.entries(domainResult().domains).map(([k,v])=>[k,{...v,modelArtifactHash:ensembleHashes[k]}]))});
 const db = (uid) => env.authenticatedContext(uid).firestore();
 async function seed() {
   await env.withSecurityRulesDisabled(async (context) => {
@@ -48,6 +56,46 @@ async function seed() {
 before(async()=>{ env=await initializeTestEnvironment({projectId, firestore:{host:'127.0.0.1',port:8085,rules}}); });
 beforeEach(async()=>{await env.clearFirestore();});
 after(async()=>{await env?.cleanup();});
+
+test('Spark archive and restore preserve child, history, sibling and parent',async()=>{
+ await seed();const store=db('parent-a'),ref=doc(store,childPath('parent-a'));
+ await setDoc(doc(store,childPath('parent-a','sibling')),child('parent-a','sibling'));
+ for(const archived of [true,false,true]){
+  await assertSucceeds(runTransaction(store,async tx=>{await tx.get(ref);tx.update(ref,{archived});}));
+  assert.equal((await getDoc(ref)).data().archived,archived);
+  assert.equal((await getDoc(doc(store,sessionPath('parent-a')))).exists(),true);
+  assert.equal((await getDoc(doc(store,childPath('parent-a','sibling')))).exists(),true);
+  assert.equal((await getDoc(doc(store,parentPath('parent-a')))).exists(),true);
+ }
+});
+test('Archive ownership: foreign and unauthenticated archive/restore denied',async()=>{
+ await seed();
+ for(const store of [db('parent-b'),env.unauthenticatedContext().firestore()]){
+  await assertFails(updateDoc(doc(store,childPath('parent-a')),{archived:true}));
+  await assertFails(updateDoc(doc(store,childPath('parent-a')),{archived:false}));
+ }
+});
+test('Archive flag is boolean; no ownership mutation or arbitrary fields',async()=>{
+ await seed();const ref=doc(db('parent-a'),childPath('parent-a'));
+ for(const fields of [{archived:'yes'},{archived:null},{archived:true,parentId:'parent-b'},{archived:true,extra:1}])
+  await assertFails(updateDoc(ref,fields));
+});
+test('Stale full profile replacement cannot silently unarchive; normal merged edit preserves archive',async()=>{
+ await seed();const ref=doc(db('parent-a'),childPath('parent-a'));
+ await assertSucceeds(updateDoc(ref,{archived:true}));
+ await assertFails(setDoc(ref,child('parent-a')));
+ await assertFails(updateDoc(ref,{archived:false,fullName:'Stale overwrite'}));
+ await assertSucceeds(setDoc(ref,{fullName:'Owner edit'},{merge:true}));
+ assert.equal((await getDoc(ref)).data().archived,true);
+ await assertSucceeds(updateDoc(ref,{archived:false}));
+});
+test('Archive never grants permanent child or historical record deletion',async()=>{
+ await seed();const store=db('parent-a');
+ await assertSucceeds(updateDoc(doc(store,childPath('parent-a')),{archived:true}));
+ await assertFails(deleteDoc(doc(store,childPath('parent-a'))));
+ await assertFails(deleteDoc(doc(store,sessionPath('parent-a'))));
+ await assertFails(setDoc(doc(store,`${childPath('parent-a')}/unknown_future_records/x`),{value:1}));
+});
 
 test('Documented rules exactly match the deployable source',()=>{
  const markdown=readFileSync(new URL('../../FIRESTORE_RULES.md',import.meta.url),'utf8');
@@ -449,4 +497,69 @@ test('New ML records and edited child profiles stay under parent ownership',asyn
  await assertFails(updateDoc(childRef,{parentId:'parent-b'}));
  await assertFails(updateDoc(childRef,{ageYears:7}));
  await assertFails(deleteDoc(childRef));
+});
+
+
+test('Ensemble parent saves and reloads owned session/result with immutable retries',async()=>{
+ await seed();const store=db('parent-a');const path=sessionPath('parent-a','child-a','ensemble');
+ const session={...ensembleSession(),sessionId:'ensemble'};
+ const result={...ensembleResult(),sessionId:'ensemble'};
+ await assertSucceeds(setDoc(doc(store,path),session));
+ await assertSucceeds(setDoc(doc(store,path+'/ml_results/questionnaire'),result));
+ await assertSucceeds(setDoc(doc(store,path+'/ml_results/questionnaire'),result));
+ assert.equal((await getDoc(doc(store,path+'/ml_results/questionnaire'))).data().resultMethod,'questionnaire_ensemble');
+ await assertFails(updateDoc(doc(store,path+'/ml_results/questionnaire'),{'domains.social.predictedClass':'Low'}));
+ await assertFails(updateDoc(doc(store,path),{classifierVersion:'questionnaire-ml-v1'}));
+});
+test('Ensemble cannot cross parent or child ownership boundaries',async()=>{
+ await seed();const owner=db('parent-a'),other=db('parent-b');
+ const path=sessionPath('parent-a','child-a','ensemble');
+ await assertSucceeds(setDoc(doc(owner,path),{...ensembleSession(),sessionId:'ensemble'}));
+ const result={...ensembleResult(),sessionId:'ensemble'};
+ await assertSucceeds(setDoc(doc(owner,path+'/ml_results/questionnaire'),result));
+ for(const target of [path,path+'/ml_results/questionnaire']){
+  await assertFails(getDoc(doc(other,target)));
+  await assertFails(setDoc(doc(other,target),target===path?{...ensembleSession(),sessionId:'ensemble'}:result));
+ }
+ await assertFails(setDoc(doc(owner,path+'/ml_results/questionnaire'),{...result,childId:'other-child'}));
+ await assertFails(setDoc(doc(owner,childPath('parent-b')+'/screening_sessions/ensemble'),ensembleSession()));
+});
+test('Ensemble result cannot relabel a Build 7 completed session',async()=>{
+ await seed();const store=db('parent-a');
+ const path=sessionPath('parent-a','child-a','locked-build7');
+ await assertSucceeds(setDoc(doc(store,path),{...mlSession(),sessionId:'locked-build7'}));
+ await assertFails(setDoc(doc(store,path+'/ml_results/questionnaire'),{...ensembleResult(),sessionId:'locked-build7'}));
+ await assertFails(updateDoc(doc(store,path),{classifierVersion:'questionnaire-ensemble-v1'}));
+});
+test('Ensemble requires 40 answers and locks draft method',async()=>{
+ await seed();const store=db('parent-a');const path=sessionPath('parent-a','child-a','ensemble');
+ const session={...ensembleSession(),sessionId:'ensemble'};
+ await assertFails(setDoc(doc(store,path),{...session,answers:session.answers.slice(0,39)}));
+ await assertSucceeds(setDoc(doc(store,path),{...session,isComplete:false,completedAt:null,answers:[],currentQuestionIndex:0}));
+ await assertFails(setDoc(doc(store,path+'/ml_results/questionnaire'),{...ensembleResult(),sessionId:'ensemble'}));
+ await assertFails(updateDoc(doc(store,path),{classifierVersion:'questionnaire-ml-v1'}));
+ await assertSucceeds(setDoc(doc(store,path),session));
+ await assertFails(setDoc(doc(store,path+'/ml_results/questionnaire'),{...domainResult(),sessionId:'ensemble'}));
+});
+for(const domain of Object.keys(ensembleHashes))test(`Ensemble ${domain} validates rebuilt hash, class, score and success`,async()=>{
+ await seed();const store=db('parent-a');const path=sessionPath('parent-a','child-a','ensemble');
+ await assertSucceeds(setDoc(doc(store,path),{...ensembleSession(),sessionId:'ensemble'}));
+ const ref=doc(store,path+'/ml_results/questionnaire'),result={...ensembleResult(),sessionId:'ensemble'};
+ for(const change of [{modelArtifactHash:domainHashes[domain]},{predictedClass:'Diagnosis'},{riskScore:11},{inferenceStatus:'failed'},{confidence:.9}]){
+  await assertFails(setDoc(ref,{...result,domains:{...result.domains,[domain]:{...result.domains[domain],...change}}}));
+ }
+ await assertSucceeds(setDoc(ref,result));
+});
+
+
+test('Server deletion tombstone blocks writes, recreation and client tampering',async()=>{
+ await seed();
+ await env.withSecurityRulesDisabled(async context=>{await setDoc(doc(context.firestore(),'parents/parent-a/child_deletions/child-a'),{status:'deleting'});});
+ const store=db('parent-a');
+ await assertFails(updateDoc(doc(store,childPath('parent-a')),{fullName:'Changed'}));
+ await assertFails(setDoc(doc(store,sessionPath('parent-a')),session('parent-a')));
+ await assertFails(deleteDoc(doc(store,'parents/parent-a/child_deletions/child-a')));
+ await assertFails(getDoc(doc(db('parent-b'),'parents/parent-a/child_deletions/child-a')));
+ await env.withSecurityRulesDisabled(async context=>{await deleteDoc(doc(context.firestore(),childPath('parent-a')));});
+ await assertFails(setDoc(doc(store,childPath('parent-a')),child('parent-a')));
 });

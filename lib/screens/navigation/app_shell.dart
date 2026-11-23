@@ -1,3 +1,4 @@
+import '../../state/app_state.dart';
 import '../../widgets/navigation/app_bottom_nav.dart';
 
 import 'package:autism_care_app/core/l10n/app_localizations.dart';
@@ -16,7 +17,26 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      AppScope.of(context).recordAppOpen();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   int index = 0;
   static const labels = [
     'Home',

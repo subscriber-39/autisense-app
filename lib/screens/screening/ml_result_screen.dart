@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import '../../ai/models/ml_screening_result.dart';
 import '../../ai/services/ml_result_controller.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/theme/app_colors.dart';
 import '../../models/screening_session.dart';
 import '../../state/app_state.dart';
 import '../../widgets/info_card.dart';
 import '../../widgets/primary_button.dart';
 import '../combined_result/combined_result_screen.dart';
-import '../../ai/models/domain_models.dart';
+import '../../ai/models/questionnaire_result_contract.dart';
 import 'project_rubric_screen.dart';
 
 class MLResultScreen extends StatefulWidget {
@@ -35,13 +36,13 @@ class _MLResultScreenState extends State<MLResultScreen> {
       store: state.store,
       inference: state.aiInference,
       onReady: () {
-        if (DomainModels.accepts(widget.session)) {
+        if (QuestionnaireResults.accepts(widget.session)) {
           state.screeningResultReady(widget.session);
         }
       },
       isAuthorized: () =>
           state.user?.uid == widget.session.parentId &&
-          (!DomainModels.accepts(widget.session) ||
+          (!QuestionnaireResults.accepts(widget.session) ||
               state.selectedChild?.id == widget.session.childId),
     )..run();
   }
@@ -90,14 +91,14 @@ class _MLResultScreenState extends State<MLResultScreen> {
                   ),
                 ),
               const SizedBox(height: 16),
-              if (DomainModels.accepts(widget.session))
+              if (QuestionnaireResults.accepts(widget.session))
                 const AppText(ProjectRubricScreen.disclaimer)
               else
                 const InfoCard(
                   title: 'Clinical disclaimer',
                   message: AppStrings.disclaimer,
                 ),
-              if (!DomainModels.accepts(widget.session))
+              if (!QuestionnaireResults.accepts(widget.session))
                 const AppText('This is a screening result, not a diagnosis.'),
               const SizedBox(height: 16),
               if (c.status == MLResultStatus.ready &&
@@ -111,7 +112,7 @@ class _MLResultScreenState extends State<MLResultScreen> {
                     c.result!.referralRecommended ? 3 : 2,
                   ),
                 )
-              else if (!c.busy && !DomainModels.accepts(widget.session))
+              else if (!c.busy && !QuestionnaireResults.accepts(widget.session))
                 PrimaryButton(
                   label: 'Continue',
                   onPressed: () async {
@@ -156,7 +157,39 @@ class MLResultDetails extends StatelessWidget {
                 title:
                     '${entry.key.name[0].toUpperCase()}${entry.key.name.substring(1)}',
                 message: entry.value.predictedClass,
-                child: Text('${entry.value.riskScore}/10'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('${entry.value.riskScore}/10'),
+                    const SizedBox(height: 10),
+                    Semantics(
+                      label: context.tr(
+                        '${entry.key.name[0].toUpperCase()}${entry.key.name.substring(1)}',
+                      ),
+                      value: '${entry.value.riskScore}/10',
+                      excludeSemantics: true,
+                      child: LinearProgressIndicator(
+                        key: ValueKey('domain-score-${entry.key.name}'),
+                        // A visual score scale, never a diagnostic probability.
+                        value: entry.value.riskScore / 10,
+                        minHeight: 8,
+                        trackGap: 0,
+                        stopIndicatorRadius: 0,
+                        borderRadius: BorderRadius.circular(8),
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        color: switch (entry.value.predictedClass) {
+                          'Low' => AppColors.success,
+                          'Mild' => AppColors.warning,
+                          'Moderate' => AppColors.orange,
+                          'Severe' => AppColors.danger,
+                          _ => Theme.of(context).colorScheme.primary,
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ),
             if (result.referralRecommended)
               const InfoCard(

@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-11",
+  "scope": "Client-feedback result bars and parent-facing PDF refinement on verified Build 7 behavior; not Build 8 ensemble activation",
+  "app_version": "0.9.0+7",
+  "branch": "build8-ensemble-models",
+  "baseline_commit": "199453fb4720f450e4383cd416554e38cf32c284",
+  "changed_runtime_files": [
+    "lib/screens/screening/ml_result_screen.dart",
+    "lib/support/services/report_service.dart",
+    "lib/screens/progress/progress_screen.dart"
+  ],
+  "changed_test_files": [
+    "test/result_report_refinement_test.dart",
+    "test/build7_ml_test.dart",
+    "test/client_reconciliation_test.dart",
+    "test/notification_pdf_readiness_test.dart",
+    "test/phase_four_test.dart",
+    "integration_test/result_report_refinement_native_test.dart",
+    "integration_test/build7_application_ml_test.dart"
+  ],
+  "presentation": {
+    "bars": "All four domain cards use saved riskScore / 10, rounded 8dp bars and existing severity colors; no probability text. Accessibility announces the score out of 10.",
+    "pdf_sections": ["Child Information", "Screening Summary", "Overall Guidance", "Activity Summary"],
+    "pdf_dates": "Child DOB and age at report date; completion date per screening, or Not recorded when absent.",
+    "pdf_history": "Uses stored result classifications and scores only. Missing results are not reconstructed from answers. Older recorded scores retain their values without a guessed denominator. Development placeholder results are not promoted to clinical interpretations.",
+    "pdf_pagination": "White page background; section headings kept with their first paragraph.",
+    "disclaimer": "AutiSense is a screening and support tool. It does not provide a medical diagnosis. If you have concerns about your child's development, please consult a qualified healthcare professional.",
+    "pdf_language": "Existing English report preserved; Urdu child names render. No claim of approved Urdu health wording."
+  },
+  "verification": {
+    "flutter_analyze": "PASS: no issues",
+    "flutter_test": {"passed": 429, "failed": 0},
+    "new_unit_widget_tests": 34,
+    "score_cases": [0, 1, 3, 5, 7, 8, 10],
+    "responsive_matrix": {"cases": 24, "widths_dp": [360, 390, 430], "themes": ["light", "dark"], "languages": ["en", "ur RTL"], "text_scales": [1, 2], "result": "PASS: no overflow"},
+    "android_native_tests": {
+      "unique_passed": 8,
+      "presentation_pdf": 4,
+      "build7_real_model_application": 4,
+      "details": "Real existing TFLite models: 40-answer completion, persistence/reload, each single-Severe domain referral, PDF and history preservation. Uses isolated store fixtures, not new live Firebase screening records.",
+      "final_pagination_rerun": "4 presentation/PDF tests passed; not counted again in unique total"
+    },
+    "pdf_artifact_checks": {
+      "normal_with_legacy_history_pages": 2,
+      "urdu_name_single_screening_pages": 1,
+      "forbidden_terms_found": 0,
+      "checks": "Generated on Android; every page rasterized. Independent PDFBox text extraction and rendering checked disclaimer, saved scores, referral, Urdu name and non-orphaned activity heading."
+    },
+    "android_live_smoke": {
+      "device": "Pixel_7 emulator-5554",
+      "debug_build_and_install": "PASS; existing client-review config and ignored local Maps configuration",
+      "signed_in_restore": "PASS",
+      "saved_result": "PASS: saved scores 0,0,0,8 and Motor Severe; four bars shown",
+      "reinference_starts_in_current_process": 0,
+      "saved_result_ready_logs": 1,
+      "severe_referral_action": "PASS",
+      "history": "Two existing completed 40/40 records remain visible",
+      "pdf_export": "PASS: generated report opened Android PDF share chooser; no recipient selected and nothing sent",
+      "end_state": "Returned to Home; signed-in account preserved",
+      "physical_device_tested": false
+    },
+    "diff_check": "PASS; only Git line-ending normalization warnings"
+  },
+  "preserved": {
+    "four_build7_model_bytes_match_head": true,
+    "ensemble_activated": false,
+    "questionnaire_scoring_referral_firebase_unchanged": true,
+    "saved_screening_data_rewritten": false,
+    "progress_screen_change": "Pass existing selected child's DOB to PDF constructor only",
+    "version_incremented": false,
+    "named_client_review_apks_replaced": false,
+    "staged_committed_pushed_deployed": false,
+    "prior_build8_worktree_changes": "Preserved separately; not introduced or activated by this refinement"
+  },
+  "local_ignored_evidence": [
+    "feedback-results-analyze.log",
+    "feedback-results-flutter.log",
+    "feedback-results-native.log",
+    "feedback-results-native-final.log",
+    "feedback-results-debug-build.log",
+    "build/qa/result-report-feedback-final/",
+    "build/qa/feedback-live-result-top.png",
+    "build/qa/feedback-live-result-bottom.png",
+    "build/qa/feedback-live-pdf-export.png"
+  ]
+}

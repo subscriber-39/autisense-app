@@ -14,6 +14,7 @@ import '../../support/services/progress_service.dart';
 import '../../support/services/report_service.dart';
 import '../../support/screens/exercise_screen.dart';
 import '../../ai/models/ml_screening_result.dart';
+import '../../support/widgets/local_activity_progress.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key, this.onNavigate});
@@ -41,6 +42,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final data = c.data,
         now = DateTime.now(),
         last = data.assessments.lastOrNull;
+    final milestones = {...ProgressService().milestones(data, now)}
+      ..remove('30-Day Streak');
+    if (app.appOpenStreak >= 30) milestones.add('30-Day App-Open Streak');
+    if (data.totalExercises + app.personalizedCompletedCount >= 10) {
+      milestones.add('10 Exercises Done');
+    }
     final cycle = data.latest;
     final scheduled =
         cycle?.schedule.fold<int>(0, (sum, day) => sum + day.length) ?? 0;
@@ -69,6 +76,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
           'Activity records and reflections help you track participation. They do not measure clinical improvement.',
         ),
         if (c.loading) const LinearProgressIndicator(),
+        const AppText(
+          'Current streak counts daily app opens for your signed-in profile, not activity completion or a medical outcome.',
+        ),
+        LocalActivityProgress(
+          owner: '${app.user?.uid}/${app.selectedChild!.id}',
+        ),
         if (c.error != null)
           InfoCard(
             title: 'Progress unavailable',
@@ -76,19 +89,23 @@ class _ProgressScreenState extends State<ProgressScreen> {
             child: TextButton(onPressed: c.load, child: const AppText('Retry')),
           ),
         if (data.fromCache)
-          const AppText('Showing saved records. Connect to the internet to check for updates.'),
+          const AppText(
+            'Showing saved records. Connect to the internet to check for updates.',
+          ),
         LayoutBuilder(
           builder: (context, box) => Wrap(
             spacing: 12,
             children: [
               for (final metric in [
                 (
-                  context.number(data.totalExercises),
+                  context.number(
+                    data.totalExercises + app.personalizedCompletedCount,
+                  ),
                   'Activities completed',
                   LucideIcons.circleCheck,
                 ),
                 (
-                  context.number(ProgressService().streak(data, now)),
+                  '${context.number(app.appOpenStreak)} ${context.tr(app.appOpenStreak == 1 ? 'day' : 'days')}',
                   'Current streak',
                   LucideIcons.flame,
                 ),
@@ -177,11 +194,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
         Wrap(
           spacing: 8,
           children: [
-            for (final milestone in ProgressService().milestones(data, now))
-              Chip(label: AppText(milestone)),
+            for (final milestone in milestones) Chip(label: AppText(milestone)),
           ],
         ),
-        if (ProgressService().milestones(data, now).isEmpty)
+        if (milestones.isEmpty)
           const AppText(
             'Your milestones will appear as activity records accumulate.',
           ),
@@ -263,6 +279,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                         .share(
                           CareReport(
                             childName: child.fullName,
+                            dateOfBirth: child.dateOfBirth,
                             screenings: sessions,
                             support: data,
                             createdAt: now,

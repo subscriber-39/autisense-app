@@ -14,7 +14,6 @@ import '../../widgets/cards/child_profile_card.dart';
 import '../../core/design/app_motion.dart';
 import '../../widgets/feedback/empty_state.dart';
 import '../../support/widgets/support_scope.dart';
-import '../../support/services/progress_service.dart';
 import '../../support/screens/exercise_screen.dart';
 import '../screening/screening_navigation.dart';
 import '../child_registration/child_registration_screen.dart';
@@ -38,6 +37,14 @@ class HomeScreen extends StatelessWidget {
         support = SupportScope.of(context),
         child = AppScope.of(context).selectedChild;
     final now = DateTime.now(), cycle = support?.data.latest;
+    Future<void> startScreening() async {
+      if (child == null) {
+        await register(context);
+        return;
+      }
+      await openScreening(context, onNavigate: onNavigate);
+    }
+
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: AppMotion.duration(context),
@@ -135,14 +142,15 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   for (final metric in [
                     (
-                      context.number(support.data.totalExercises),
+                      context.number(
+                        support.data.totalExercises +
+                            state.personalizedCompletedCount,
+                      ),
                       'Activities completed',
                       LucideIcons.circleCheck,
                     ),
                     (
-                      context.number(
-                        ProgressService().streak(support.data, now),
-                      ),
+                      '${context.number(state.appOpenStreak)} ${context.tr(state.appOpenStreak == 1 ? 'day' : 'days')}',
                       'Current streak',
                       LucideIcons.flame,
                     ),
@@ -160,10 +168,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-          if (child != null)
-            ScreeningSummary(
-              onStart: () => openScreening(context, onNavigate: onNavigate),
-            ),
+          if (child != null) ScreeningSummary(onStart: startScreening),
           LayoutBuilder(
             builder: (context, box) {
               final stacked = MediaQuery.textScalerOf(context).scale(14) > 21;
@@ -177,16 +182,20 @@ class HomeScreen extends StatelessWidget {
                       state.activeSession == null
                           ? 'Start Screening'
                           : 'Resume Screening',
-                      1,
+                      startScreening,
                     ),
-                    (LucideIcons.chartNoAxesCombined, 'View Progress', 2),
+                    (
+                      LucideIcons.chartNoAxesCombined,
+                      'View Progress',
+                      () async => onNavigate(2),
+                    ),
                   ])
                     SizedBox(
                       width: stacked ? box.maxWidth : (box.maxWidth - 12) / 2,
                       child: _QuickAction(
                         icon: action.$1,
                         label: action.$2,
-                        onTap: () => onNavigate(action.$3),
+                        onTap: action.$3,
                       ),
                     ),
                 ],

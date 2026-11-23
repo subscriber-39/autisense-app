@@ -8,7 +8,7 @@ import '../../widgets/cards/glass_card.dart';
 import '../../widgets/info_card.dart';
 import '../../widgets/primary_button.dart';
 import 'screening_result_screen.dart';
-import '../../ai/models/domain_models.dart';
+import '../../ai/models/questionnaire_result_contract.dart';
 import '../../ai/models/ml_screening_result.dart';
 
 /// Landing-only presentation; derives labels exactly as the detail screen does.
@@ -67,7 +67,7 @@ class ScreeningLandingSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (latest != null && DomainModels.accepts(latest))
+        if (latest != null && QuestionnaireResults.accepts(latest))
           _SavedDomainSummary(
             key: ValueKey(
               '${latest.parentId}/${latest.childId}/${latest.sessionId}',
@@ -237,7 +237,10 @@ class _SavedDomainSummaryState extends State<_SavedDomainSummary> {
             result?.isDomainML == true &&
             result?.parentId == widget.session.parentId &&
             result?.childId == widget.session.childId &&
-            result?.sessionId == widget.session.sessionId;
+            result?.sessionId == widget.session.sessionId &&
+            result?.questionnaireVersion ==
+                widget.session.questionnaireVersion &&
+            result?.metadataVersion == widget.session.classifierVersion;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

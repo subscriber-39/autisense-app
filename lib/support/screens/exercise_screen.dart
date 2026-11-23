@@ -1,7 +1,10 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:autism_care_app/core/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
+
+import 'personalized_routine_screen.dart';
+import '../../state/app_state.dart';
+
 import 'package:video_player/video_player.dart';
 
 import '../../core/constants/app_strings.dart';
@@ -11,6 +14,7 @@ import '../models/support_models.dart';
 import '../services/assessment_service.dart';
 import '../widgets/support_scope.dart';
 import 'assessment_screen.dart';
+import '../widgets/offline_activity_entry.dart';
 
 class ExerciseScreen extends StatefulWidget {
   const ExerciseScreen({super.key});
@@ -44,15 +48,26 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       body: SafeArea(
         child: ScreenContent(
           children: [
+            const OfflineActivityEntry(),
             const InfoCard(
               title: 'Support activities',
               message: AppStrings.disclaimer,
             ),
             if (c.loading) const LinearProgressIndicator(),
-            if (c.error != null)
+            if (c.error != null &&
+                !(cycle == null &&
+                    const [
+                      'Exercise content is not installed.',
+                      'Exercise content is awaiting review.',
+                      'Exercise content configuration is invalid.',
+                    ].contains(c.error)))
               InfoCard(
-                title: 'Change not confirmed',
-                message: c.error!,
+                title: cycle == null
+                    ? 'Saved program unavailable'
+                    : 'Change not confirmed',
+                message: cycle == null
+                    ? 'Your saved program could not be loaded. You can still browse the activities on this device.'
+                    : c.error!,
                 child: TextButton(
                   onPressed: c.load,
                   child: const AppText('Retry'),
@@ -60,32 +75,14 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
               ),
             if (c.data.fromCache)
               const AppText('Offline copy. Reconnect to confirm changes.'),
-            if (cycle == null) ...[
-              const InfoCard(
-                title: '15-day activity cycle',
-                message: 'Each day includes 2 to 4 activities. Guided activities will be available once reviewed.',
-              ),
-              if (supportDevelopmentEnabled)
-                const InfoCard(
-                  title: 'Development content enabled',
-                  message: 'These are demo cards, not therapy instructions or validated intervention content.',
-                ),
-              PrimaryButton(
-                label: 'Start 15-day cycle',
-                loading: c.busy,
-                onPressed: c.loading
-                    ? null
-                    : () => c.action(() async {
-                        final zone = await FlutterTimezone.getLocalTimezone();
-                        await c.repository.start(
-                          c.parentId,
-                          c.childId,
-                          zone.identifier,
-                          null,
-                        );
-                      }),
-              ),
-            ] else ...[
+            PersonalizedRoutineCard(
+              key: ValueKey('${c.parentId}/${c.childId}'),
+              owner: '${c.parentId}/${c.childId}',
+              baselines: AppScope.maybeOf(context)?.sessions ?? const [],
+              screeningsLoading:
+                  AppScope.maybeOf(context)?.loadingSessions ?? false,
+            ),
+            if (cycle != null) ...[
               AppText(
                 'Phase ${cycle.phaseLevel} · ${cycle.startDate} to ${civilDate(cycle.dayDate(15))}',
                 style: Theme.of(context).textTheme.titleLarge,

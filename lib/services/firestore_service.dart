@@ -139,7 +139,9 @@ class FirebaseFirestoreService implements FirestoreService {
       );
   @override
   Future<void> saveChild(ChildProfile child) =>
-      _children(child.parentId).doc(child.id).set(child.toMap());
+      _children(child.parentId)
+          .doc(child.id)
+          .set(child.toMap(), SetOptions(merge: true));
   @override
   Future<void> saveSession(ScreeningSession session) =>
       _children(session.parentId)

@@ -7,7 +7,7 @@ import '../../services/firestore_service.dart';
 import '../models/ai_errors.dart';
 import '../models/ml_screening_result.dart';
 import 'ai_inference_service.dart';
-import '../models/domain_models.dart';
+import '../models/questionnaire_result_contract.dart';
 
 enum MLResultStatus { loading, analyzing, saving, ready, unavailable, failed }
 
@@ -52,10 +52,13 @@ class MLResultController extends ChangeNotifier {
             existing.sessionId != session.sessionId) {
           throw const ModelConfigurationException();
         }
-        result = existing;
-        if (DomainModels.accepts(session) && !existing.isDomainML) {
+        if (QuestionnaireResults.accepts(session) &&
+            (!existing.isDomainML ||
+                existing.questionnaireVersion != session.questionnaireVersion ||
+                existing.metadataVersion != session.classifierVersion)) {
           throw const ModelConfigurationException();
         }
+        result = existing;
       } else {
         // Retain successful local inference across a failed/unconfirmed save.
         if (result == null) {
@@ -66,7 +69,12 @@ class MLResultController extends ChangeNotifier {
           if (!_active) return;
           if (inferred.parentId != session.parentId ||
               inferred.childId != session.childId ||
-              inferred.sessionId != session.sessionId) {
+              inferred.sessionId != session.sessionId ||
+              (QuestionnaireResults.accepts(session) &&
+                  (!inferred.isDomainML ||
+                      inferred.questionnaireVersion !=
+                          session.questionnaireVersion ||
+                      inferred.metadataVersion != session.classifierVersion))) {
             throw const ModelConfigurationException();
           }
           result = inferred;

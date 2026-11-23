@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../app_ai_config.dart';
 import '../classifiers/screening_classifier.dart';
-import '../classifiers/domain_questionnaire_classifier.dart';
+import '../classifiers/ensemble_questionnaire_classifier.dart';
 import '../classifiers/development_screening_classifier.dart';
 import '../models/ai_errors.dart';
 import '../models/ml_screening_result.dart';
@@ -15,7 +15,7 @@ class AIInferenceService {
   AIInferenceService({
     this.config = const AppAIConfig(),
     ScreeningClassifier? classifier,
-  }) : classifier = classifier ?? DomainQuestionnaireClassifier();
+  }) : classifier = classifier ?? EnsembleQuestionnaireClassifier();
   final AppAIConfig config;
   final ScreeningClassifier classifier;
   final _pending = <String, Future<MLScreeningResult>>{};

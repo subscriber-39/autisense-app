@@ -1,0 +1,15 @@
+{
+  "parentRead": true,
+  "qaChildRead": true,
+  "newCompleteEnsembleSessions": 1,
+  "historicalCompleteSessions": 2,
+  "previousDocumentsUnchanged": true,
+  "resultMethod": "questionnaire_ensemble",
+  "rebuiltHashesMatch": true,
+  "reloadInferenceCalls": 0,
+  "normalAppColdRestart": {
+    "freshProcess": true,
+    "analysisStarts": 0,
+    "savedResultReady": 1
+  }
+}
