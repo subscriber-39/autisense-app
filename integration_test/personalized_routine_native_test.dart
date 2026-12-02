@@ -190,42 +190,12 @@ void main() {
       expect(r.snapshot.toString(), initial);
       expect(r.complete, true);
       expect(r.completedActivities, 14);
-      final review = find.widgetWithText(
-        FilledButton,
-        'Review Your Child’s Progress',
-      );
-      await t.ensureVisible(review);
-      await t.pumpAndSettle();
-      for (var i = 0; i < 5 && review.hitTestable().evaluate().isEmpty; i++) {
-        await t.drag(find.byType(Scrollable).first, const Offset(0, -180));
-        await t.pumpAndSettle();
-      }
-      expect(review.hitTestable(), findsOneWidget);
-      await t.tap(review.hitTestable());
-      await t.pumpAndSettle();
       expect(
-        find.text(
-          'Does your child walk without noticeable difficulty for their age?',
-        ),
+        find.widgetWithText(FilledButton, 'Open full 40-question assessment'),
         findsOneWidget,
       );
-      expect(find.byType(ChoiceChip), findsNWidgets(2));
-      await t.tap(find.byKey(const ValueKey('motor_02-false')));
-      await t.enterText(find.byType(TextField), 'Synthetic observation');
-      FocusManager.instance.primaryFocus?.unfocus();
-      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.text('Save follow-up'));
-      await t.tap(find.text('Save follow-up'));
-      await waitFor(t, find.text('Questions reviewed: 1'));
-      await t.pumpAndSettle();
-      expect(find.text('Activities completed: 14'), findsOneWidget);
-      expect(find.text('Questions reviewed: 1'), findsOneWidget);
-      expect(find.text('Responses unchanged: 1'), findsOneWidget);
-      expect(
-        find.textContaining('Some developmental concerns are still present.'),
-        findsOneWidget,
-      );
+      expect(r.followUp, isNull);
+      expect(r.assessmentEligible(now), isTrue);
       final b = await store.start(
         'build13-native/child-b',
         personalizedFixture(

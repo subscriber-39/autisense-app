@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import '../../widgets/cards/metric_card.dart';
+import '../../services/screening_dates.dart';
 import '../../widgets/cards/glass_card.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -26,6 +29,23 @@ class ProgressScreen extends StatefulWidget {
 class _ProgressScreenState extends State<ProgressScreen> {
   bool exporting = false;
   String? exportError;
+  Timer? _calendarRefresh;
+  String? _assessmentKey;
+  Future<int>? _assessmentCount;
+  @override
+  void initState() {
+    super.initState();
+    _calendarRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _calendarRefresh?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context), c = SupportScope.of(context);
@@ -42,12 +62,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final data = c.data,
         now = DateTime.now(),
         last = data.assessments.lastOrNull;
-    final milestones = {...ProgressService().milestones(data, now)}
-      ..remove('30-Day Streak');
-    if (app.appOpenStreak >= 30) milestones.add('30-Day App-Open Streak');
-    if (data.totalExercises + app.personalizedCompletedCount >= 10) {
-      milestones.add('10 Exercises Done');
+    final candidates = app.sessions
+        .where((s) => s.isComplete && !app.isScreeningSavePending(s.sessionId))
+        .toList();
+    final countKey =
+        '${c.parentId}/${c.childId}/${app.screeningResultRevision}/${candidates.map((s) => s.sessionId).join(',')}';
+    if (_assessmentKey != countKey) {
+      _assessmentKey = countKey;
+      _assessmentCount = app.countCycleAssessments(
+        c.parentId,
+        c.childId,
+        candidates,
+      );
     }
+    final metrics = ProgressMetrics.fromSnapshot(
+      data,
+      app.personalizedCompletedCount,
+      app.appOpenStreak,
+    );
     final cycle = data.latest;
     final scheduled =
         cycle?.schedule.fold<int>(0, (sum, day) => sum + day.length) ?? 0;
@@ -61,11 +93,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final completion = scheduled == 0
         ? 0.0
         : (completed / scheduled).clamp(0.0, 1.0);
-    final first = app.sessions.isEmpty
-        ? null
-        : app.sessions
-              .map((s) => s.startedAt)
-              .reduce((a, b) => a.isBefore(b) ? a : b);
+    final latestDate = ScreeningDates.latest(
+      app.sessions.where((s) => !app.isScreeningSavePending(s.sessionId)),
+      parentId: c.parentId,
+      childId: c.childId,
+      now: now,
+    );
     return ScreenContent(
       children: [
         AppText(
@@ -98,29 +131,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
             children: [
               for (final metric in [
                 (
-                  context.number(
-                    data.totalExercises + app.personalizedCompletedCount,
-                  ),
+                  context.number(metrics.activities),
                   'Activities completed',
                   LucideIcons.circleCheck,
                 ),
                 (
-                  '${context.number(app.appOpenStreak)} ${context.tr(app.appOpenStreak == 1 ? 'day' : 'days')}',
+                  '${context.number(metrics.streak)} ${context.tr(metrics.streak == 1 ? 'day' : 'days')}',
                   'Current streak',
                   LucideIcons.flame,
                 ),
                 (
-                  context.number(data.assessments.length),
-                  'Assessments',
-                  LucideIcons.clipboardList,
-                ),
-                (
-                  first == null
+                  latestDate == null
                       ? '—'
                       : context.number(
-                          DateUtils.dateOnly(now)
-                              .difference(DateUtils.dateOnly(first))
-                              .inDays,
+                          ScreeningDates.elapsedDays(latestDate, now),
                         ),
                   'Days since screening',
                   LucideIcons.calendarDays,
@@ -136,6 +160,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     icon: metric.$3,
                   ),
                 ),
+              SizedBox(
+                width: MediaQuery.textScalerOf(context).scale(14) > 21
+                    ? box.maxWidth
+                    : (box.maxWidth - 12) / 2,
+                child: FutureBuilder<int>(
+                  key: ValueKey(countKey),
+                  future: _assessmentCount,
+                  builder: (context, snapshot) => MetricCard(
+                    value: snapshot.hasData
+                        ? context.number(snapshot.data!)
+                        : '—',
+                    label: 'Assessments',
+                    icon: LucideIcons.clipboardList,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -189,18 +229,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ),
             ),
         ],
-        const SizedBox(height: 16),
-        AppText('Milestones', style: Theme.of(context).textTheme.titleLarge),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final milestone in milestones) Chip(label: AppText(milestone)),
-          ],
-        ),
-        if (milestones.isEmpty)
-          const AppText(
-            'Your milestones will appear as activity records accumulate.',
-          ),
         if (data.latest != null) ...[
           const AppText('Latest cycle activity'),
           GlassCard(
@@ -262,6 +290,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     exportError = null;
                   });
                   try {
+                    final currentSupport = await c.repository
+                        .load(uid, child.id)
+                        .timeout(const Duration(seconds: 15));
+                    final currentMetrics = await ProgressMetrics.read(
+                      currentSupport,
+                      uid,
+                      child.id,
+                    ).timeout(const Duration(seconds: 15));
                     final loaded = await Future.wait(
                       sessions
                           .where((s) => s.isComplete)
@@ -281,8 +317,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             childName: child.fullName,
                             dateOfBirth: child.dateOfBirth,
                             screenings: sessions,
-                            support: data,
-                            createdAt: now,
+                            support: currentSupport,
+                            metrics: currentMetrics,
+                            createdAt: DateTime.now(),
                             results: results,
                           ),
                           isAuthorized: () =>

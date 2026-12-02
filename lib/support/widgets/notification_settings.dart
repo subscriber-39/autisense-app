@@ -1,5 +1,6 @@
 import 'package:autism_care_app/core/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../widgets/info_card.dart';
 import '../models/support_models.dart';
@@ -15,6 +16,31 @@ class NotificationSettings extends StatefulWidget {
 class _NotificationSettingsState extends State<NotificationSettings> {
   String? message;
   bool busy = false;
+  bool? permission;
+  late final lifecycle = AppLifecycleListener(onResume: checkPermission);
+
+  Future<void> checkPermission() async {
+    try {
+      final allowed = await SupportNotifications.instance.permissionEnabled();
+      if (mounted) setState(() => permission = allowed);
+    } catch (_) {
+      // The toggle still requests permission when the parent opts in.
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle;
+    checkPermission();
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = SupportScope.of(context);
@@ -37,15 +63,22 @@ class _NotificationSettingsState extends State<NotificationSettings> {
               const Duration(seconds: 20),
             )) {
           if (mounted) {
-            setState(
-              () => message = 'Notification permission was not granted. You can enable it in system settings later.',
-            );
+            setState(() {
+              permission = false;
+              message = 'Notification permission was not granted. You can enable it in system settings later.';
+            });
           }
           return;
+        }
+        if (changes['daily'] == true && mounted) {
+          setState(() => permission = true);
         }
         final next = NotificationPreferences.fromMap({
           ...p.toMap(),
           ...changes,
+          'assessment': false,
+          'milestone': false,
+          'insufficient': false,
         });
         await c.action(
           () => c.repository.preferences(c.parentId, c.childId, next),
@@ -66,25 +99,19 @@ class _NotificationSettingsState extends State<NotificationSettings> {
     }
 
     return InfoCard(
-      title: 'Optional reminders',
-      message: 'Notifications use general wording and do not include your child’s name or health results. Daily reminders are planned only for today’s known unfinished activities.',
+      title: 'Daily Notifications',
+      message: 'Android may delay daily reminders. If notifications are blocked, enable them in your device’s app settings.',
       child: Column(
         children: [
-          for (final entry in {
-            'daily': 'Daily exercises',
-            'assessment': 'Assessment unlocked',
-            'milestone': 'Milestones',
-            'insufficient': 'Reflection follow-up',
-          }.entries)
-            SwitchListTile(
-              title: AppText(entry.value),
-              value: p.toMap()[entry.key] as bool,
-              onChanged: busy || c.busy || c.loading
-                  ? null
-                  : (value) => save({entry.key: value}),
-            ),
+          SwitchListTile(
+            title: const AppText('Enable daily notification'),
+            value: p.daily && permission != false,
+            onChanged: busy || c.busy || c.loading
+                ? null
+                : (value) => save({'daily': value}),
+          ),
           ListTile(
-            title: const AppText('Daily reminder time'),
+            title: const AppText('Notification time'),
             subtitle: AppText(
               TimeOfDay(hour: p.hour, minute: p.minute).format(context),
             ),
@@ -100,6 +127,11 @@ class _NotificationSettingsState extends State<NotificationSettings> {
                     }
                   },
           ),
+          if (permission == false)
+            TextButton(
+              onPressed: Geolocator.openAppSettings,
+              child: const AppText('Open app settings'),
+            ),
           if (message != null) AppText(message!),
         ],
       ),

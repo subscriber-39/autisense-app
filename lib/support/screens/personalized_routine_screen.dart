@@ -2,12 +2,66 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/constants/app_strings.dart';
+import '../../data/screening_questions.dart';
 import '../../models/screening_session.dart';
 import '../../screens/referral/referral_screen.dart';
 import '../../screens/screening/screening_navigation.dart';
 import '../services/personalized_activity_routine.dart';
 import '../services/client_activity_catalog.dart';
 import 'client_activity_library.dart';
+import '../../state/app_state.dart';
+import '../../screens/screening/questionnaire_screen.dart';
+import '../../services/firestore_service.dart';
+import '../../widgets/info_card.dart';
+
+Future<void> openCycleAssessment(
+  BuildContext context,
+  PersonalizedRoutine routine,
+  PersonalizedRoutineStore store,
+  VoidCallback? onReferral,
+) async {
+  final app = AppScope.maybeOf(context);
+  if (app == null) return;
+  final child = app.selectedChild;
+  try {
+    final session = await app.startCycleAssessment(routine, store);
+    if (!context.mounted ||
+        child == null ||
+        app.selectedChild?.id != child.id) {
+      return;
+    }
+    final destination = await Navigator.push<int>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuestionnaireScreen(
+          sessionId: session.sessionId,
+          childName: child.fullName,
+        ),
+      ),
+    );
+    if (context.mounted && destination == 3) {
+      if (onReferral != null) {
+        onReferral();
+      } else {
+        await routineReferral(context);
+      }
+    }
+  } on AssessmentEligibilityException {
+    if (context.mounted) {
+      showComingSoon(context, AssessmentEligibilityException.message);
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: AppText(
+            'The assessment could not be opened. Confirm all 15 days are saved and try again.',
+          ),
+        ),
+      );
+    }
+  }
+}
 
 Future<void> routineReferral(BuildContext context) =>
     Navigator.of(context).push(
@@ -90,14 +144,61 @@ class _RoutineCardState extends State<PersonalizedRoutineCard> {
         await view(active);
         return;
       }
-      final baseline = ActivityTopicMatching.baseline(
-        widget.baselines,
-        widget.owner,
-      );
+      final latest = cycles!.lastOrNull;
+      final baseline = latest == null
+          ? ActivityTopicMatching.baseline(widget.baselines, widget.owner)
+          : widget.baselines
+                .where(
+                  (session) =>
+                      latest.assessmentSessionIds.contains(session.sessionId) &&
+                      ActivityTopicMatching.eligible(session, widget.owner),
+                )
+                .lastOrNull;
       if (baseline == null) {
         throw StateError(
-          'Complete a full current questionnaire screening for this child before starting a personalized routine. The Activity Library remains available.',
+          latest == null
+              ? 'Complete a full current questionnaire screening for this child before starting a personalized routine. The Activity Library remains available.'
+              : 'Complete and save the full 40-question assessment for the previous routine before starting another routine.',
         );
+      }
+      if (latest != null) {
+        if (cycles!.length >= 4) {
+          throw StateError(
+            'Four supportive routines are already saved. Please review persistent concerns with a qualified professional.',
+          );
+        }
+        final answers = {
+          for (final answer in baseline.answers) answer.questionNumber: answer,
+        };
+        final concernsRemain = ScreeningQuestions.all.any(
+          (question) =>
+              answers[question.number]?.response == question.riskResponse,
+        );
+        if (!concernsRemain) {
+          throw StateError(
+            'No additional routine is suggested because this assessment has no screening concerns.',
+          );
+        }
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const AppText('Start next 15-day routine?'),
+            content: const AppText(
+              'This creates a separate routine from the latest assessment. Earlier routines and assessments remain unchanged.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const AppText('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const AppText('Start Routine'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
       }
       final r = await store.start(
         widget.owner,
@@ -123,6 +224,27 @@ class _RoutineCardState extends State<PersonalizedRoutineCard> {
   Widget build(BuildContext context) {
     final active = cycles?.where((r) => !r.complete).lastOrNull;
     final latest = cycles?.lastOrNull;
+    final linkedAssessment = latest == null
+        ? null
+        : widget.baselines
+              .where(
+                (session) =>
+                    latest.assessmentSessionIds.contains(session.sessionId) &&
+                    ActivityTopicMatching.eligible(session, widget.owner),
+              )
+              .lastOrNull;
+    final assessmentAnswers = {
+      for (final answer
+          in linkedAssessment?.answers ?? const <ScreeningAnswer>[])
+        answer.questionNumber: answer,
+    };
+    final concernsRemain =
+        linkedAssessment != null &&
+        ScreeningQuestions.all.any(
+          (question) =>
+              assessmentAnswers[question.number]?.response ==
+              question.riskResponse,
+        );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -152,47 +274,62 @@ class _RoutineCardState extends State<PersonalizedRoutineCard> {
             if (cycles == null && error == null)
               const AppText('Loading routine...'),
             if (latest != null &&
-                latest.complete &&
-                routineDate((widget.clock ?? DateTime.now)())
-                        .compareTo(latest.date(15)) >=
-                    0)
+                latest.assessmentEligible((widget.clock ?? DateTime.now)()))
               FilledButton(
                 onPressed: busy
                     ? null
                     : () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => RoutineFollowUpScreen(
-                              owner: widget.owner,
-                              routine: latest,
-                              store: store,
-                              clock: widget.clock,
-                            ),
-                          ),
-                        );
-                        await load();
+                        await openCycleAssessment(context, latest, store, null);
+                        if (mounted) await load();
                       },
-                child: AppText(
-                  latest.followUp == null
-                      ? 'Review Your Child’s Progress'
-                      : 'View 15-Day Follow-Up',
-                ),
+                child: const AppText('Open full 40-question assessment'),
               ),
+            for (final earlier in cycles ?? const <PersonalizedRoutine>[])
+              if (earlier.followUp != null)
+                TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => RoutineFollowUpScreen(
+                        owner: widget.owner,
+                        routine: earlier,
+                        store: store,
+                      ),
+                    ),
+                  ),
+                  child: const AppText('View earlier focused follow-up'),
+                ),
             FilledButton(
               onPressed:
                   cycles == null ||
                       busy ||
-                      (active == null && widget.screeningsLoading)
+                      (active == null && widget.screeningsLoading) ||
+                      (active == null &&
+                          latest != null &&
+                          (linkedAssessment == null ||
+                              !concernsRemain ||
+                              cycles!.length >= 4))
                   ? null
                   : start,
               child: AppText(
                 busy
                     ? 'Saving...'
-                    : active == null
+                    : active != null
+                    ? 'Continue 15-day cycle'
+                    : latest == null
                     ? 'Start 15-day cycle'
-                    : 'Continue 15-day cycle',
+                    : cycles!.length >= 4
+                    ? 'Four routines completed'
+                    : linkedAssessment == null
+                    ? 'Complete assessment before next routine'
+                    : !concernsRemain
+                    ? 'No additional routine suggested'
+                    : 'Start Next 15-Day Routine',
               ),
+            ),
+            TextButton(
+              onPressed: () => routineReferral(context),
+              child: const AppText('View Referral Options'),
             ),
             for (var i = 0; i < (cycles?.length ?? 0); i++)
               if (cycles![i].complete)
@@ -285,8 +422,14 @@ class _RoutineScreenState extends State<PersonalizedRoutineScreen> {
           );
         }
       }
-    } catch (_) {
-      if (mounted) setState(() => error = 'Day could not save. Please retry.');
+    } catch (failure) {
+      if (mounted) {
+        setState(
+          () => error = failure is StateError
+              ? failure.message
+              : 'Day could not save. Please retry.',
+        );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -313,8 +456,7 @@ class _RoutineScreenState extends State<PersonalizedRoutineScreen> {
                     'notes': record['notes'],
                   };
           },
-          participationReadOnly:
-              !r.available(day, now) || r.finished.containsKey('$day'),
+          participationReadOnly: !_canRecord(selectedDay),
           participationSaver: (status, comfort, notes) async {
             r = await widget.store.record(
               widget.owner,
@@ -340,21 +482,15 @@ class _RoutineScreenState extends State<PersonalizedRoutineScreen> {
   }
 
   Future<void> followUp() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => RoutineFollowUpScreen(
-          owner: widget.owner,
-          routine: r,
-          store: widget.store,
-          clock: widget.clock,
-          onReferral: widget.onReferral,
-        ),
-      ),
-    );
-    final all = await widget.store.load(widget.owner);
-    if (mounted) setState(() => r = all.firstWhere((v) => v.id == r.id));
+    await openCycleAssessment(context, r, widget.store, widget.onReferral);
+    if (mounted) await load();
   }
+
+  bool _canRecord(int selectedDay) =>
+      !r.finished.containsKey('$selectedDay') &&
+      (widget.store.timeAuthority != null
+          ? selectedDay == 1 || r.finished.containsKey('${selectedDay - 1}')
+          : r.available(selectedDay, now));
 
   @override
   Widget build(BuildContext context) {
@@ -425,7 +561,11 @@ class _RoutineScreenState extends State<PersonalizedRoutineScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             AppText('Activities completed: $done of ${ids.length}'),
-            if (!r.available(day, now))
+            if (widget.store.timeAuthority != null && _canRecord(day))
+              const AppText(
+                'Participation is saved on this device. Finishing this day requires an internet connection and an eligible date.',
+              ),
+            if (!_canRecord(day) && status == null)
               const AppText(
                 'You can view this day now. Participation can be recorded on its calendar date after the preceding day is finished.',
               ),
@@ -458,7 +598,9 @@ class _RoutineScreenState extends State<PersonalizedRoutineScreen> {
                   ),
                 ),
             FilledButton(
-              onPressed: !busy && r.canFinish(day, now) ? finish : null,
+              onPressed: !busy && _canRecord(day) && r.responsesReady(day)
+                  ? finish
+                  : null,
               child: const AppText('Finish Day and Continue'),
             ),
             if (status == null && pending.isNotEmpty)
@@ -468,10 +610,10 @@ class _RoutineScreenState extends State<PersonalizedRoutineScreen> {
             const AppText(
               'Record participation or a decline/skip for each activity to continue. A day with skips is shown in amber, not as fully completed.',
             ),
-            if (r.complete && routineDate(now).compareTo(r.date(15)) >= 0)
+            if (r.assessmentEligible(now))
               FilledButton(
                 onPressed: busy ? null : followUp,
-                child: const AppText('Review Your Child’s Progress'),
+                child: const AppText('Open full 40-question assessment'),
               ),
             const SizedBox(height: 16),
             const AppText(routineSafety),

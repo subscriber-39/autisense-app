@@ -5,6 +5,24 @@
 
 # Firestore authorization rules
 
+## Build 15 deployment verified
+
+Published to `autism-care-app-a7c34` on November 29, 2026 at 1:39:39 a.m.
+Central Standard Time after 79 Firestore security tests and nine guarded
+emulator tests passed. Live readback matched the tested source byte for
+byte. The project remains on Spark with billing disabled.
+[Live readback and rollback evidence](docs/verification/build15/production-after-metadata.json).
+
+The latest proposal requires a server-validated screening baseline and an
+immutable cycle binding for verified timers. See the
+[cycle binding audit](docs/verification/build15/security-approval-cycle-binding-review.md).
+
+Every `postcycle~` draft write requires either an owned, server-validated
+Day 15 receipt for its verified cycle or an administrator-issued legacy
+grant tied to the exact parent, child, historical cycle, and session. Owners
+can read their historical assessments and drafts. Completed reassessments are
+immutable. See the [eligibility policy and deployment review](docs/verification/build15/legacy-eligibility-review.md).
+
 ## Current AutiSense reconciliation deployment
 
 Published after **40 passing security tests**, with explicit user authorization. Live ruleset: `17fb34cc-1a27-4170-869a-90c23eaee93f`. Readback matched the tested snapshot and local file byte-for-byte; SHA-256 `005e6d056a483d564eadd4e03e08838f96de9dd0029ee25293f7526d6fc2ec0f`. Command: `firebase deploy --only firestore:rules --project autism-care-app-a7c34 --non-interactive`.
@@ -390,6 +408,83 @@ service cloud.firestore {
           // Content is published by a trusted administrator after review.
           allow write: if false;
         }
+        function timingAnchorPath(key) {
+          return /databases/$(database)/documents/parents/$(parentId)/children/$(childId)/routine_time/$(key);
+        }
+        function routineBindingPath(cycleId) {
+          return /databases/$(database)/documents/parents/$(parentId)/children/$(childId)/routine_bindings/$(cycleId);
+        }
+        function legacyGrantPath(cycleId) {
+          return /databases/$(database)/documents/parents/$(parentId)/children/$(childId)/legacy_assessment_grants/$(cycleId);
+        }
+        function validRoutineBaseline(sessionId) {
+          let baseline = get(/databases/$(database)/documents/parents/$(parentId)/children/$(childId)/screening_sessions/$(sessionId)).data;
+          return baseline.sessionId == sessionId && baseline.parentId == parentId && baseline.childId == childId
+            && baseline.isComplete == true && baseline.questionnaireVersion == 'autisense_screening_10x4_v1'
+            && baseline.completedAt is timestamp && baseline.completedAt <= request.time
+            && baseline.answers.size() == 40 && validCurrentAnswers(baseline.answers);
+        }
+        match /routine_bindings/{cycleId} {
+          function validBinding() {
+            let binding = request.resource.data;
+            let key = binding.timingKey;
+            return cycleId.matches('routine-[1-9][0-9]*')
+              && binding.keys().hasOnly(['timingKey'])
+              && key is string && key.matches('v_[0-9a-f]{64}')
+              && !exists(legacyGrantPath(cycleId))
+              && !exists(timingAnchorPath(key))
+              && getAfter(timingAnchorPath(key)).data.cycleId == cycleId
+              && getAfter(timingAnchorPath(key)).data.anchoredAt == request.time;
+          }
+          allow get: if ownsChild(parentId, childId);
+          allow create: if ownsChild(parentId, childId) && validBinding();
+        }
+        match /routine_time/{key} {
+          function validVerifiedAnchor(d) {
+            return d.keys().hasOnly(['anchoredAt','offsetMinutes','firstDay','zone','cycleId','baselineSessionId'])
+              && d.firstDay == 1 && d.cycleId is string && d.cycleId.matches('routine-[1-9][0-9]*')
+              && d.baselineSessionId is string && d.baselineSessionId.size() > 0
+              && validRoutineBaseline(d.baselineSessionId)
+              && !exists(routineBindingPath(d.cycleId))
+              && getAfter(routineBindingPath(d.cycleId)).data.timingKey == key;
+          }
+          function previousDay(n) {
+            let previous = string(n - 1);
+            return exists(/databases/$(database)/documents/parents/$(parentId)/children/$(childId)/routine_time/$(key)/days/$(previous));
+          }
+          function validAnchor() {
+            let d = request.resource.data;
+            return key.matches('[vl]_[0-9a-f]{64}')
+              && d.anchoredAt == request.time
+              && d.offsetMinutes is int && d.offsetMinutes >= -720 && d.offsetMinutes <= 840
+              && d.zone is string && d.zone.size() > 0 && d.zone.size() <= 80
+              && d.firstDay is int && d.firstDay >= 1 && d.firstDay <= 15
+              && (key.matches('l_.*')
+                ? d.keys().hasOnly(['anchoredAt','offsetMinutes','firstDay','zone'])
+                : validVerifiedAnchor(d));
+          }
+          function validDay(dayId) {
+            let d = request.resource.data;
+            let a = get(timingAnchorPath(key)).data;
+            let n = d.day;
+            let offset = a.offsetMinutes * 60000;
+            let millisIntoDay = (a.anchoredAt.toMillis() + offset) % 86400000;
+            let opens = a.anchoredAt + duration.value(24 * (n - a.firstDay), 'h')
+              - duration.value(millisIntoDay, 'ms');
+            return d.keys().hasOnly(['day','finalizedAt','civilOpening'])
+              && n is int && n >= a.firstDay && n <= 15 && dayId == string(n)
+              && d.finalizedAt == request.time
+              && d.civilOpening is timestamp && d.civilOpening <= request.time
+              && request.time >= opens
+              && (n == a.firstDay || previousDay(n));
+          }
+          allow get: if ownsChild(parentId, childId);
+          allow create: if ownsChild(parentId, childId) && validAnchor();
+          match /days/{dayId} {
+            allow get: if ownsChild(parentId, childId);
+            allow create: if ownsChild(parentId, childId) && validDay(dayId);
+          }
+        }
         match /exercise_cycles/{cycleId} {
           allow read: if ownsChild(parentId,childId);
           allow create: if ownsChild(parentId,childId) && validCycle(parentId,childId,cycleId);
@@ -416,10 +511,41 @@ service cloud.firestore {
           allow create, update: if ownsChild(parentId,childId) && preferenceId == 'current' && validNotifications();
           allow delete: if false;
         }
-        // Milestones are deterministically derived from owned records, never client-written grants.
+        match /legacy_assessment_grants/{cycleId} {
+          allow get: if ownsChild(parentId, childId);
+          allow write: if false;
+        }
         match /screening_sessions/{sessionId} {
+          function isReassessment() {
+            // Dot-all keeps malformed IDs with line breaks in the reserved namespace.
+            return sessionId.matches('(?s)postcycle~.*');
+          }
+          function verifiedDay15(key) {
+            let anchor = get(timingAnchorPath(key)).data;
+            let receipt = get(/databases/$(database)/documents/parents/$(parentId)/children/$(childId)/routine_time/$(key)/days/15).data;
+            return anchor.firstDay == 1 && anchor.cycleId is string
+              && get(routineBindingPath(anchor.cycleId)).data.timingKey == key
+              && receipt.day == 15 && receipt.finalizedAt is timestamp;
+          }
+          function legacyGrantMatches(cycleId) {
+            let grant = get(legacyGrantPath(cycleId)).data;
+            return grant.parentId == parentId && grant.childId == childId
+              && grant.cycleId == cycleId && grant.sessionId == sessionId
+              && !exists(routineBindingPath(cycleId));
+          }
+          function assessmentEligible() {
+            let parts = sessionId.split('~');
+            return request.resource.data.questionnaireVersion == 'autisense_screening_10x4_v1'
+              && request.resource.data.classifierVersion == 'questionnaire-ensemble-v1'
+              && parts.size() == 4 && (
+              (parts[1].matches('v_[0-9a-f]{64}') && parts[2] == '1'
+                && parts[3] == 'v1' && verifiedDay15(parts[1]))
+              || (parts[1].matches('routine-[1-9][0-9]*') && parts[2].matches('[0-9]+')
+                && parts[3].matches('[-A-Za-z0-9_=]+') && legacyGrantMatches(parts[1])));
+          }
           allow read: if ownsChild(parentId, childId);
           allow create: if ownsChild(parentId, childId)
+            && (!isReassessment() || assessmentEligible())
             && validSession(parentId, childId, sessionId);
           allow update: if ownsChild(parentId, childId) && validSession(parentId, childId, sessionId)
             && request.resource.data.startedAt == resource.data.startedAt
@@ -427,8 +553,9 @@ service cloud.firestore {
               || (resource.data.questionnaireVersion == 'development-v1'
                 && !(request.resource.data.classifierVersion in ['questionnaire-ml-v1', 'questionnaire-ensemble-v1'])))
               && request.resource.data.questionnaireVersion == resource.data.questionnaireVersion
-            // Identical retries of completed writes are safe; completed results are immutable.
-            && (!resource.data.isComplete || request.resource.data == resource.data);
+            && (isReassessment()
+              ? (!resource.data.isComplete && assessmentEligible())
+              : (!resource.data.isComplete || request.resource.data == resource.data));
           allow delete: if false;
           match /ml_results/{resultId} {
             allow read: if completedSession(parentId, childId, sessionId);
@@ -488,3 +615,4 @@ flutter test
 Rules tests use @firebase/rules-unit-testing and the real local Firestore rules evaluator, not a Dart fake. They refuse to run without the loopback emulator. The demo project ID prevents production fallback. Cases cover first-parent creation, own CRUD operations supported by the app, denied cross-parent access at every level, collection queries, forged IDs, orphan/mismatched children, schemas, completion retries and denied deletes/unknown paths. No production test accounts or child profiles are created by these tests.
 
 Reference: https://firebase.google.com/docs/rules/unit-tests
+++ b/firestore.rules

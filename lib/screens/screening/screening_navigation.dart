@@ -6,6 +6,7 @@ import 'questionnaire_screen.dart';
 import '../../data/screening_questions.dart';
 import '../../models/child_profile.dart';
 import '../../core/constants/app_strings.dart';
+import '../../services/firestore_service.dart';
 
 Future<void> openScreening(
   BuildContext context, {
@@ -59,11 +60,20 @@ Future<void> openScreening(
     );
     return;
   }
+  final assessment = session;
+  if (assessment.sessionId.startsWith('postcycle~')) {
+    final eligible = await state.canOpenAssessment(assessment);
+    if (!context.mounted || state.selectedChild?.id != child.id) return;
+    if (!eligible) {
+      showComingSoon(context, AssessmentEligibilityException.message);
+      return;
+    }
+  }
   final destination = await Navigator.push<int>(
     context,
     MaterialPageRoute(
       builder: (_) => QuestionnaireScreen(
-        sessionId: session!.sessionId,
+        sessionId: assessment.sessionId,
         childName: child.fullName,
       ),
     ),

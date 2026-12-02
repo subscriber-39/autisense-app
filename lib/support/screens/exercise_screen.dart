@@ -76,6 +76,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
             if (c.data.fromCache)
               const AppText('Offline copy. Reconnect to confirm changes.'),
             PersonalizedRoutineCard(
+              store: AppScope.maybeOf(context)?.personalizedRoutines,
               key: ValueKey('${c.parentId}/${c.childId}'),
               owner: '${c.parentId}/${c.childId}',
               baselines: AppScope.maybeOf(context)?.sessions ?? const [],

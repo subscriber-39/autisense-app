@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../models/screening_session.dart';
 import '../../services/project_screening_rubric.dart';
+import '../../services/screening_dates.dart';
 import '../../widgets/cards/glass_card.dart';
 import '../../widgets/info_card.dart';
 import '../../widgets/primary_button.dart';
@@ -44,6 +45,12 @@ class ProjectRubricScreen extends StatelessWidget {
           children: [
             Text(childName, style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 12),
+            AppText(
+              ScreeningDates.display(
+                session,
+                locale: Localizations.localeOf(context).toLanguageTag(),
+              ),
+            ),
             const AppText(disclaimer),
             const SizedBox(height: 20),
             for (final entry in result.scores.entries)

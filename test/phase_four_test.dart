@@ -359,55 +359,21 @@ void main() {
     );
     expect(milestones.length, 2);
   });
-  test('Reminders are opt-in, only incomplete eligible days, never unconfirmed cached data', () {
-    final c = cycleFixture(), now = c.dayDate(1);
+  test('Daily reminders only require opt-in, including without a routine', () {
+    final now = DateTime(2026, 11, 28);
     expect(
-      SupportNotifications.needsReminder(SupportSnapshot(cycles: [c]), now),
-      false,
+      SupportNotifications.needsReminder(const SupportSnapshot(), now),
+      isFalse,
     );
     expect(
       SupportNotifications.needsReminder(
-        SupportSnapshot(
-          cycles: [c],
-          preferences: const NotificationPreferences(daily: true),
-        ),
-        now,
-      ),
-      true,
-    );
-    expect(
-      SupportNotifications.needsReminder(
-        SupportSnapshot(
-          cycles: [c],
-          preferences: const NotificationPreferences(daily: true),
-          days: {
-            c.cycleId: {1: fullDay(1)},
-          },
-        ),
-        now,
-      ),
-      false,
-    );
-    expect(
-      SupportNotifications.needsReminder(
-        SupportSnapshot(
-          cycles: [c],
-          preferences: const NotificationPreferences(daily: true),
+        const SupportSnapshot(
           fromCache: true,
+          preferences: NotificationPreferences(daily: true),
         ),
         now,
       ),
-      false,
-    );
-    expect(
-      SupportNotifications.needsReminder(
-        SupportSnapshot(
-          cycles: [c],
-          preferences: const NotificationPreferences(daily: true),
-        ),
-        c.dayDate(16),
-      ),
-      false,
+      isTrue,
     );
   });
   test('Report model excludes internal IDs and includes disclaimer; PDF bytes are generated locally', () async {

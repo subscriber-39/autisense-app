@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../services/screening_dates.dart';
+
 import '../../core/l10n/app_localizations.dart';
 import '../../models/screening_session.dart';
 import '../../data/screening_questions.dart';
@@ -32,6 +34,12 @@ class ScreeningResultScreen extends StatelessWidget {
                 Text(
                   childName,
                   style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                AppText(
+                  ScreeningDates.display(
+                    session,
+                    locale: Localizations.localeOf(context).toLanguageTag(),
+                  ),
                 ),
                 const InfoCard(
                   title: 'Earlier screening',

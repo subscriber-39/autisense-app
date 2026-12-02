@@ -105,9 +105,7 @@ class ScreeningSession {
         childId: map['childId'] as String,
         parentId: map['parentId'] as String,
         startedAt: modelDate(map['startedAt']),
-        completedAt: map['completedAt'] == null
-            ? null
-            : modelDate(map['completedAt']),
+        completedAt: _optionalCompletion(map['completedAt']),
         isComplete: map['isComplete'] as bool,
         currentQuestionIndex: map['currentQuestionIndex'] as int,
         answers: (map['answers'] as List)
@@ -123,4 +121,12 @@ class ScreeningSession {
         classifierVersion:
             map['classifierVersion'] as String? ?? 'development-v1',
       );
+
+  static DateTime? _optionalCompletion(Object? value) {
+    try {
+      return modelDate(value);
+    } on FormatException {
+      return null;
+    }
+  }
 }

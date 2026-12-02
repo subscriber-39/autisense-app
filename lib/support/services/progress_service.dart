@@ -1,6 +1,39 @@
+import 'app_open_streak.dart';
+import 'personalized_activity_routine.dart';
+
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/support_models.dart';
+
+class ProgressMetrics {
+  const ProgressMetrics(this.activities, this.streak);
+  final int activities;
+  final int streak;
+
+  factory ProgressMetrics.fromSnapshot(
+    SupportSnapshot support,
+    int routineActivities,
+    int streak,
+  ) => ProgressMetrics(support.totalExercises + routineActivities, streak);
+
+  static Future<ProgressMetrics> read(
+    SupportSnapshot support,
+    String parent,
+    String child, {
+    PersonalizedRoutineStore? routines,
+    AppOpenStreakStore? streaks,
+  }) async {
+    final records = await (routines ?? PersonalizedRoutineStore()).load(
+      '$parent/$child',
+    );
+    final streak = await (streaks ?? AppOpenStreakStore()).read(parent);
+    return ProgressMetrics.fromSnapshot(
+      support,
+      records.fold(0, (sum, r) => sum + r.completedActivities),
+      streak,
+    );
+  }
+}
 
 class ProgressService {
   int streak(SupportSnapshot data, DateTime now, {bool longest = false}) {

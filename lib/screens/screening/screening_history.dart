@@ -1,4 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../services/screening_dates.dart';
+
 import 'package:autism_care_app/core/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -33,8 +36,11 @@ class ScreeningHistory extends StatelessWidget {
             child: ListTile(
               isThreeLine: !compact,
               title: AppText(
-                MaterialLocalizations.of(context)
-                    .formatMediumDate(session.completedAt ?? session.startedAt),
+                ScreeningDates.display(
+                  session,
+                  locale: Localizations.localeOf(context).toLanguageTag(),
+                  unavailable: context.tr('Not recorded'),
+                ),
               ),
               subtitle: AppText(
                 compact

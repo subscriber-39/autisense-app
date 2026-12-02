@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { before, after, beforeEach, test } from 'node:test';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, runTransaction, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+import { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, runTransaction, writeBatch, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
 
 const projectId = 'demo-autism-care-rules';
 const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
@@ -56,6 +56,229 @@ async function seed() {
 before(async()=>{ env=await initializeTestEnvironment({projectId, firestore:{host:'127.0.0.1',port:8085,rules}}); });
 beforeEach(async()=>{await env.clearFirestore();});
 after(async()=>{await env?.cleanup();});
+
+const verifiedTimingKey = 'v_' + 'a'.repeat(64);
+const legacyTimingKey = 'l_' + 'b'.repeat(64);
+const timePath = (key=verifiedTimingKey, uid='parent-a', childId='child-a') =>
+  `${childPath(uid,childId)}/routine_time/${key}`;
+const anchorData = (firstDay=1) => ({
+  anchoredAt: serverTimestamp(), offsetMinutes: 0, firstDay, zone: 'UTC',
+});
+const timingDay = (day) => ({day, finalizedAt: serverTimestamp(), civilOpening: date});
+const verifiedCycle = 'routine-1';
+const baselineId = 'routine-baseline';
+const bindingPath = (cycle=verifiedCycle, p='parent-a', c='child-a') =>
+  `${childPath(p,c)}/routine_bindings/${cycle}`;
+const verifiedAnchor = (overrides={}) => ({...anchorData(),cycleId:verifiedCycle,baselineSessionId:baselineId,...overrides});
+const bindTimer = (store, {key=verifiedTimingKey,p='parent-a',c='child-a',anchor=verifiedAnchor()}={}) =>
+  writeBatch(store).set(doc(store,bindingPath(anchor.cycleId,p,c)),{timingKey:key})
+    .set(doc(store,timePath(key,p,c)),anchor).commit();
+const saveBaseline = (store, p='parent-a', c='child-a', overrides={}) =>
+  setDoc(doc(store,sessionPath(p,c,baselineId)),{...mlSession(p),sessionId:baselineId,childId:c,...overrides});
+
+test('A verified timer cannot be created without an owned screening and an immutable cycle binding',async()=>{
+  await seed();
+  const store=db('parent-a');
+  await assertFails(setDoc(doc(store,timePath()),anchorData()));
+  await assertFails(bindTimer(store));
+  await assertSucceeds(saveBaseline(db('parent-b'),'parent-b'));
+  await assertFails(bindTimer(store));
+  await assertSucceeds(saveBaseline(store,'parent-a','child-a',{isComplete:false,completedAt:null}));
+  await assertFails(bindTimer(store));
+  await assertSucceeds(updateDoc(doc(store,sessionPath('parent-a','child-a',baselineId)),{
+    isComplete:true,completedAt:date,
+  }));
+  await assertFails(setDoc(doc(store,timePath()),verifiedAnchor()));
+  await assertFails(setDoc(doc(store,bindingPath()),{timingKey:verifiedTimingKey}));
+  await assertSucceeds(bindTimer(store));
+  const anotherKey=`v_${'3'.repeat(64)}`;
+  await assertFails(bindTimer(store,{key:anotherKey}));
+  await assertFails(updateDoc(doc(store,bindingPath()),{timingKey:anotherKey}));
+  await assertFails(deleteDoc(doc(store,bindingPath())));
+  await assertFails(getDoc(doc(db('parent-b'),bindingPath())));
+});
+
+test('Routine timing anchors require server time and are immutable, child-scoped, and minimal', async()=>{
+  await seed();
+  const store=db('parent-a'), ref=doc(store,timePath());
+  await assertSucceeds(saveBaseline(store));
+  await assertFails(bindTimer(env.unauthenticatedContext().firestore()));
+  await assertFails(bindTimer(db('parent-b')));
+  await assertFails(bindTimer(store,{c:'missing'}));
+  await assertFails(bindTimer(store,{anchor:verifiedAnchor({anchoredAt:date})}));
+  await assertFails(bindTimer(store,{anchor:verifiedAnchor({offsetMinutes:841})}));
+  await assertFails(bindTimer(store,{anchor:verifiedAnchor({notes:'Must remain local'})}));
+  await assertFails(bindTimer(store,{anchor:verifiedAnchor({firstDay:15})}));
+  await assertSucceeds(bindTimer(store));
+  await assertFails(getDoc(doc(db('parent-b'),timePath())));
+  await assertSucceeds(getDoc(ref));
+  await assertFails(updateDoc(ref,{offsetMinutes:60}));
+  await assertFails(deleteDoc(ref));
+});
+
+test('Routine receipts reject device clock jumps, future civil dates, duplicates and child-path replay', async()=>{
+  await seed();
+  const store=db('parent-a'), path=timePath();
+  await assertSucceeds(saveBaseline(store));
+  await assertSucceeds(bindTimer(store));
+  const first=doc(store,`${path}/days/1`);
+  await assertFails(setDoc(first,{...timingDay(1),finalizedAt:date}));
+  await assertFails(setDoc(first,{...timingDay(1),civilOpening:Timestamp.fromMillis(Date.now()+86400000)}));
+  await assertFails(setDoc(first,{...timingDay(1),response:'Participated'}));
+  await assertSucceeds(setDoc(first,timingDay(1)));
+  await assertFails(setDoc(first,timingDay(1)));
+  await assertFails(deleteDoc(first));
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),childPath('parent-a','sibling')),child('parent-a','sibling'));
+    await setDoc(doc(ctx.firestore(),`${path}/days/14`),{...timingDay(14),finalizedAt:date});
+  });
+  await assertFails(setDoc(doc(store,`${path}/days/15`),timingDay(15)));
+  await assertFails(getDoc(doc(db('parent-b'),`${path}/days/1`)));
+  await assertFails(setDoc(doc(store,`${timePath(verifiedTimingKey,'parent-a','sibling')}/days/1`),timingDay(1)));
+});
+
+test('Overdue verified days can finish without consecutive attendance, and only verified Day 15 opens protected screening', async()=>{
+  await seed();
+  const store=db('parent-a'), path=timePath();
+  const id=`postcycle~${verifiedTimingKey}~1~v1`;
+  const ref=doc(store,sessionPath('parent-a','child-a',id));
+  const draft={...session('parent-a','child-a',id),questionnaireVersion:currentVersion,classifierVersion:'questionnaire-ensemble-v1'};
+  await assertFails(setDoc(ref,draft));
+  await assertSucceeds(saveBaseline(store));
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),path),verifiedAnchor({anchoredAt:Timestamp.fromMillis(Date.now()-20*86400000)}));
+  });
+  await assertFails(setDoc(doc(store,`${path}/days/15`),timingDay(15)));
+  for(let day=1; day<=15; day++) await assertSucceeds(setDoc(doc(store,`${path}/days/${day}`),timingDay(day)));
+  await assertFails(setDoc(doc(store,sessionPath('parent-a','child-a',id+'duplicate')),{...draft,sessionId:id+'duplicate'}));
+  await assertFails(setDoc(ref,draft));
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),bindingPath()),{timingKey:verifiedTimingKey}));
+  await assertFails(setDoc(ref,{...draft,classifierVersion:'unscored-v1'}));
+  await assertSucceeds(setDoc(ref,draft));
+  await assertSucceeds(updateDoc(ref,completion));
+  await assertFails(updateDoc(ref,completion));
+  assert.equal((await getDoc(doc(store,sessionPath('parent-a')))).exists(),true);
+});
+
+test('Legacy anchor can start at next unfinished day without backfilling old timestamps', async()=>{
+  await seed();
+  const store=db('parent-a'), path=timePath(legacyTimingKey);
+  await assertSucceeds(setDoc(doc(store,path),anchorData(8)));
+  await assertFails(setDoc(doc(store,`${path}/days/7`),timingDay(7)));
+  await assertSucceeds(setDoc(doc(store,`${path}/days/8`),timingDay(8)));
+  await assertFails(updateDoc(doc(store,path),{firstDay:15}));
+});
+
+test('Production gate: a fresh legacy-shaped reassessment cannot bypass verified Day 15', async()=>{
+  await seed();
+  const store=db('parent-a');
+  // No old routine, assessment, timing anchor, day receipt, or legacy grant
+  // exists for this isolated child. The ID shape alone is client-controlled.
+  const id='postcycle~routine-1~1795867200000000~c2Vzc2lvbi1h';
+  const draft={...session('parent-a','child-a',id),
+    questionnaireVersion:currentVersion, classifierVersion:'questionnaire-ensemble-v1'};
+  await assertFails(setDoc(doc(store,sessionPath('parent-a','child-a',id)),draft));
+});
+
+const legacyAssessmentId='postcycle~routine-1~1795867200000000~c2Vzc2lvbi1h';
+const legacyGrantPath=(parentId='parent-a', childId='child-a')=>
+  `${childPath(parentId,childId)}/legacy_assessment_grants/routine-1`;
+const legacyGrant={parentId:'parent-a',childId:'child-a',cycleId:'routine-1',sessionId:legacyAssessmentId};
+const assessmentDraft=(id=legacyAssessmentId)=>({...session('parent-a','child-a',id),
+  questionnaireVersion:currentVersion,classifierVersion:'questionnaire-ensemble-v1'});
+const completion={answers:currentAnswers(),isComplete:true,currentQuestionIndex:39,completedAt:date};
+
+test('Ordinary screenings cannot claim reassessment fields or switch to a reserved session ID',async()=>{
+  await seed();
+  const store=db('parent-a'),draft=assessmentDraft('ordinary-screening');
+  const ref=doc(store,sessionPath('parent-a','child-a',draft.sessionId));
+  await assertFails(setDoc(ref,{...draft,assessmentType:'postcycle'}));
+  await assertSucceeds(setDoc(ref,draft));
+  await assertFails(setDoc(ref,{cycleId:verifiedCycle},{merge:true}));
+  await assertFails(updateDoc(ref,{sessionId:legacyAssessmentId}));
+  await assertFails(writeBatch(store).set(ref,{assessmentType:'postcycle'},{merge:true}).commit());
+  await assertSucceeds(updateDoc(ref,completion));
+});
+
+test('Every reserved reassessment prefix is protected, including malformed IDs with line breaks',async()=>{
+  await seed();
+  const store=db('parent-a');
+  for(const id of ['postcycle~', 'postcycle~\n', legacyAssessmentId+'\n', legacyAssessmentId+'\r\n']) {
+    const ref=doc(store,sessionPath('parent-a','child-a',id));
+    await assertFails(setDoc(ref,assessmentDraft(id)));
+    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),ref.path),assessmentDraft(id)));
+    await assertFails(updateDoc(ref,completion));
+  }
+});
+
+test('Clients cannot create, edit, delete, or batch an eligibility grant',async()=>{
+  await seed();
+  const store=db('parent-a'),grant=doc(store,legacyGrantPath());
+  const ref=doc(store,sessionPath('parent-a','child-a',legacyAssessmentId));
+  await assertFails(setDoc(grant,legacyGrant));
+  await assertFails(writeBatch(store).set(grant,legacyGrant).set(ref,assessmentDraft()).commit());
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),grant.path),legacyGrant));
+  await assertSucceeds(getDoc(grant));
+  await assertFails(getDoc(doc(db('parent-b'),grant.path)));
+  await assertFails(getDocs(collection(store,`${childPath('parent-a')}/legacy_assessment_grants`)));
+  await assertFails(updateDoc(grant,{sessionId:'forged'}));
+  await assertFails(setDoc(grant,{cycleId:'routine-2'},{merge:true}));
+  await assertFails(deleteDoc(grant));
+});
+
+test('A legacy grant must match every scope field and the exact session',async()=>{
+  await seed();
+  const store=db('parent-a'),ref=doc(store,sessionPath('parent-a','child-a',legacyAssessmentId));
+  for (const mismatch of [{parentId:'parent-b'},{childId:'sibling'},{cycleId:'routine-2'},
+    {sessionId:legacyAssessmentId+'x'}]) {
+    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),legacyGrantPath()),{...legacyGrant,...mismatch}));
+    await assertFails(setDoc(ref,assessmentDraft()));
+  }
+  await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),legacyGrantPath()),legacyGrant));
+  await assertSucceeds(setDoc(ref,assessmentDraft()));
+  await assertSucceeds(setDoc(ref,{answers:currentAnswers().slice(0,39),currentQuestionIndex:39},{merge:true}));
+  await assertFails(updateDoc(ref,{...completion,answers:currentAnswers().slice(0,39)}));
+  await assertSucceeds(updateDoc(ref,completion));
+  await assertFails(setDoc(ref,{...assessmentDraft(),...completion}));
+  await assertFails(writeBatch(store).update(ref,{completedAt:Timestamp.fromMillis(date.toMillis()+1)}).commit());
+  const alternative=legacyAssessmentId.replace('1795867200000000','1795867200000001');
+  await assertFails(setDoc(doc(store,sessionPath('parent-a','child-a',alternative)),assessmentDraft(alternative)));
+});
+
+test('Existing unverified drafts and completed history stay readable; unverified writes stay denied',async()=>{
+  await seed();
+  const store=db('parent-a'),ref=doc(store,sessionPath('parent-a','child-a',legacyAssessmentId));
+  const completedId=legacyAssessmentId.replace('routine-1','routine-2');
+  const completed=doc(store,sessionPath('parent-a','child-a',completedId));
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),ref.path),assessmentDraft());
+    await setDoc(doc(ctx.firestore(),completed.path),{...assessmentDraft(completedId),...completion});
+  });
+  assert.equal((await assertSucceeds(getDoc(ref))).data().isComplete,false);
+  assert.equal((await assertSucceeds(getDoc(completed))).data().isComplete,true);
+  await assertFails(getDoc(doc(db('parent-b'),completed.path)));
+  await assertFails(setDoc(ref,{currentQuestionIndex:1},{merge:true}));
+  await assertFails(updateDoc(ref,completion));
+  await assertFails(writeBatch(store).update(ref,completion).commit());
+  await assertFails(updateDoc(completed,completion));
+});
+
+test('Day 15 eligibility cannot be borrowed from another parent, child, or cycle',async()=>{
+  await seed();
+  const store=db('parent-a');
+  const id=`postcycle~${verifiedTimingKey}~1~v1`;
+  await env.withSecurityRulesDisabled(async ctx=>{
+    const admin=ctx.firestore();
+    for(const p of [timePath(verifiedTimingKey,'parent-b'),timePath(verifiedTimingKey,'parent-a','sibling'),
+      timePath(`v_${'b'.repeat(64)}`),timePath(legacyTimingKey)]) {
+      await setDoc(doc(admin,`${p}/days/15`),{...timingDay(15),finalizedAt:date});
+    }
+  });
+  await assertFails(setDoc(doc(store,sessionPath('parent-a','child-a',id)),assessmentDraft(id)));
+  const legacyTimingId=`postcycle~${legacyTimingKey}~1~v1`;
+  await assertFails(setDoc(doc(store,sessionPath('parent-a','child-a',legacyTimingId)),assessmentDraft(legacyTimingId)));
+  await assertFails(setDoc(doc(store,sessionPath('parent-a','child-a','postcycle~bogus')),assessmentDraft('postcycle~bogus')));
+});
 
 test('Spark archive and restore preserve child, history, sibling and parent',async()=>{
  await seed();const store=db('parent-a'),ref=doc(store,childPath('parent-a'));

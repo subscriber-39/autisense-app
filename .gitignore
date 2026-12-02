@@ -91,3 +91,6 @@ reliability-*.jsonl
 # Private client originals and media processing
 /client_assets/
 *.rar
+
+# Local QA evidence can contain device/runtime data and generated reports.
+/docs/verification/
