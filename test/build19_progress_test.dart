@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:autism_care_app/ai/models/ensemble_models.dart';
+import 'package:autism_care_app/core/l10n/app_localizations.dart';
 import 'package:autism_care_app/data/screening_questions.dart';
 import 'package:autism_care_app/models/screening_session.dart';
 import 'package:autism_care_app/screens/progress/screening_progress_comparison.dart';
@@ -346,6 +347,40 @@ void main() {
     );
     expect(find.textContaining('Completed assessments: 1'), findsOneWidget);
     expect(find.text('Milestones'), findsNothing);
+    expect(find.textContaining(' -> Latest score'), findsNWidgets(4));
+    expect(find.textContaining(' | Current:'), findsNWidgets(40));
+    expect(find.textContaining(' - 15 days finalized'), findsOneWidget);
+    expect(find.textContaining('Q1:'), findsOneWidget);
+    expect(find.textContaining('Q40:'), findsOneWidget);
+    final comparisonText = tester
+        .widgetList<AppText>(find.byType(AppText))
+        .map((widget) => widget.data)
+        .join('\n');
+    expect(comparisonText, isNot(contains(RegExp(r'â|Ã|€|ç'))));
+
+    await tester.pumpWidget(
+      AppScope(
+        state: state,
+        child: host(
+          ScreeningProgressComparisonScreen(assessment: assessment),
+          dark: true,
+          locale: const Locale('ur'),
+        ),
+      ),
+    );
+    for (var i = 0; i < 100 && title.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(Theme.of(tester.element(title)).brightness, Brightness.dark);
+    expect(
+      Directionality.of(
+        tester.element(find.byType(ScreeningProgressComparisonScreen)),
+      ),
+      TextDirection.rtl,
+    );
+    expect(find.textContaining(' | Current:'), findsNWidgets(40));
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     state.dispose();
   });

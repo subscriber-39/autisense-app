@@ -95,7 +95,21 @@ class ChildProfile {
 
   static bool isEligible(DateTime birth, DateTime today) {
     final months = ageInMonths(birth, today);
-    return months >= 24 && months < 84;
+    return months >= 24 && months <= 72;
+  }
+
+  static DateTime earliestEligibleBirthDate(DateTime today) =>
+      _subtractMonths(today, 73).add(const Duration(days: 1));
+
+  static DateTime latestEligibleBirthDate(DateTime today) =>
+      _subtractMonths(today, 24);
+
+  static DateTime _subtractMonths(DateTime date, int months) {
+    final totalMonths = date.year * 12 + date.month - 1 - months;
+    final year = totalMonths ~/ 12;
+    final month = totalMonths % 12 + 1;
+    final lastDay = DateTime(year, month + 1, 0).day;
+    return DateTime(year, month, date.day > lastDay ? lastDay : date.day);
   }
 
   static String ageLabel(DateTime birth, DateTime today) {

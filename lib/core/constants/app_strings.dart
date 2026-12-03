@@ -4,7 +4,7 @@ abstract final class AppStrings {
   static const disclaimer =
       'This application is a screening and support tool. It does not provide a clinical diagnosis.';
   static const ageError =
-      'This app is designed for children aged 2 to 6 years.';
+      'AutiSense supports children aged 2 years to 6 years.';
 }
 
 enum AppLanguage {
