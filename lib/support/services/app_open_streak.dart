@@ -11,12 +11,24 @@ class AppOpenStreakStore {
     : directory = directory ?? getApplicationSupportDirectory;
   final Future<Directory> Function() directory;
   static final Map<String, Future<void>> _writes = {};
-  Future<int> record(String parent, DateTime localNow) async {
+  Future<File> _file(String parent) async {
     if (parent.isEmpty) throw ArgumentError('Signed-in profile required');
     final root = await directory();
-    final f = File(
+    return File(
       '${root.path}/app-open-${sha256.convert(utf8.encode(parent))}.json',
     );
+  }
+
+  Future<int> read(String parent) async {
+    final file = await _file(parent);
+    await _writes[file.path];
+    if (!await file.exists()) return 0;
+    final data = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    return data['count'] as int;
+  }
+
+  Future<int> record(String parent, DateTime localNow) async {
+    final f = await _file(parent);
     final previous = _writes[f.path] ?? Future<void>.value();
     var result = 0;
     final next = previous.catchError((Object _) {}).then((_) async {

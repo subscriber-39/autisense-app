@@ -39,14 +39,18 @@ class AppState extends ChangeNotifier {
     SupportRepository? supportRepository,
     this.photoDirectory,
     this.archiveStore,
+    PersonalizedRoutineStore? personalizedRoutines,
     this.writeTimeout = const Duration(seconds: 12),
     this.startupTimeout = const Duration(seconds: 12),
   }) : screeningService = screeningService ?? ScreeningService(),
        aiInference = aiInference ?? AIInferenceService(),
+       personalizedRoutines =
+           personalizedRoutines ?? PersonalizedRoutineStore(),
        supportRepository = supportRepository ?? UnavailableSupportRepository() {
     PersonalizedRoutineStore.revision.addListener(_routineChanged);
   }
   int appOpenStreak = 0, personalizedCompletedCount = 0;
+  final PersonalizedRoutineStore personalizedRoutines;
   int _localMetricAttempt = 0;
   Future<void> recordAppOpen() async {
     final owner = user?.uid;
@@ -185,12 +189,14 @@ class AppState extends ChangeNotifier {
   ScreeningSession? get activeSession => _sessions
       .where(
         (s) =>
+            !PersonalizedRoutine.isAssessmentSessionId(s.sessionId) &&
             s.questionnaireVersion == ScreeningQuestions.version &&
             (!s.isComplete || _unsaved.containsKey(s.sessionId)),
       )
       .firstOrNull;
   bool get hasUnconfirmedSave =>
       _unsaved.values.any((s) => s.childId == _selectedChildId);
+  bool isScreeningSavePending(String id) => _unsaved.containsKey(id);
   ScreeningSession? sessionById(String id) =>
       _sessions.where((s) => s.sessionId == id).firstOrNull;
   void _emit() {
@@ -611,6 +617,150 @@ class AppState extends ChangeNotifier {
     if (index != -1) _children[index] = updated;
     // IDs, selected child, session streams and intervention records stay attached.
     _emit();
+  }
+
+  Future<int> countCycleAssessments(
+    String parentId,
+    String childId,
+    List<ScreeningSession> sessions, {
+    PersonalizedRoutineStore? routineStore,
+  }) async {
+    final routines = await (routineStore ?? PersonalizedRoutineStore()).load(
+      '$parentId/$childId',
+    );
+    final eligibleIds = {
+      for (final routine in routines)
+        if (routine.complete) ...routine.assessmentSessionIds,
+    };
+    final candidates = sessions
+        .where(
+          (s) =>
+              s.parentId == parentId &&
+              s.childId == childId &&
+              s.isComplete &&
+              !isScreeningSavePending(s.sessionId) &&
+              eligibleIds.contains(s.sessionId),
+        )
+        .toList();
+    if (candidates.isEmpty) return 0;
+    final results = await Future.wait(
+      candidates
+          .where(
+            (s) =>
+                ActivityTopicMatching.eligible(s, '$parentId/$childId') &&
+                s.classifierVersion == EnsembleModels.sessionMethod,
+          )
+          .map((session) async {
+            final result = await store
+                .loadMLResult(session)
+                .timeout(writeTimeout);
+            return result != null &&
+                    result.isDomainML &&
+                    result.sessionId == session.sessionId &&
+                    result.parentId == parentId &&
+                    result.childId == childId &&
+                    result.metadataVersion == session.classifierVersion &&
+                    result.questionnaireVersion == session.questionnaireVersion
+                ? session.sessionId
+                : null;
+          }),
+    );
+    return results.whereType<String>().toSet().length;
+  }
+
+  Future<ScreeningSession> startCycleAssessment(
+    PersonalizedRoutine routine,
+    PersonalizedRoutineStore routines, {
+    DateTime? now,
+  }) async {
+    final child = selectedChild;
+    final uid = user?.uid;
+    if (child == null || uid == null || routine.owner != '$uid/${child.id}') {
+      throw StateError('Select the child who owns this routine.');
+    }
+    final activeEpoch = _epoch;
+    final saved = (await routines.load(routine.owner))
+        .where((r) => r.id == routine.id)
+        .firstOrNull;
+    if (saved == null ||
+        !saved.assessmentSessionIds.contains(routine.assessmentSessionId) ||
+        !saved.assessmentEligible(now ?? DateTime.now()) ||
+        activeEpoch != _epoch ||
+        child.id != selectedChild?.id ||
+        saving ||
+        loadingSessions ||
+        sessionError != null) {
+      throw StateError('Finish all 15 days before starting the assessment.');
+    }
+    final baseline = sessionById(saved.snapshot['baselineSessionId'] as String);
+    if (baseline == null ||
+        isScreeningSavePending(baseline.sessionId) ||
+        !ActivityTopicMatching.eligible(baseline, routine.owner)) {
+      throw StateError('The original screening could not be verified.');
+    }
+    final existingSessions = saved.assessmentSessionIds
+        .map(sessionById)
+        .whereType<ScreeningSession>()
+        .toList();
+    final existing =
+        existingSessions.where((session) => !session.isComplete).firstOrNull ??
+        existingSessions.firstOrNull;
+    var session =
+        existing ??
+        ScreeningSession(
+          sessionId: saved.assessmentSessionId,
+          childId: child.id,
+          parentId: uid,
+          startedAt: now ?? DateTime.now(),
+          questionnaireVersion: baseline.questionnaireVersion,
+          classifierVersion: EnsembleModels.sessionMethod,
+        );
+    if (!await canOpenAssessment(session)) {
+      // A pre-trusted-time draft may use the reserved postcycle namespace but
+      // have no administrator-created legacy grant. Preserve that record and
+      // start a fresh, deterministic owned questionnaire instead.
+      if (saved.verifiedKey == null &&
+          session.sessionId == saved.restrictedLegacyAssessmentSessionId) {
+        session =
+            sessionById(saved.assessmentSessionId) ??
+            ScreeningSession(
+              sessionId: saved.assessmentSessionId,
+              childId: child.id,
+              parentId: uid,
+              startedAt: now ?? DateTime.now(),
+              questionnaireVersion: baseline.questionnaireVersion,
+              classifierVersion: EnsembleModels.sessionMethod,
+            );
+      } else {
+        throw const AssessmentEligibilityException();
+      }
+    }
+    if (activeEpoch != _epoch || child.id != selectedChild?.id) {
+      throw const AssessmentEligibilityException();
+    }
+    final persisted = sessionById(session.sessionId);
+    if (persisted == null) {
+      await _save(session);
+    } else if (isScreeningSavePending(persisted.sessionId)) {
+      await retrySave(persisted.sessionId);
+    }
+    return session;
+  }
+
+  Future<bool> canOpenAssessment(ScreeningSession session) async {
+    final backend = store;
+    if (!session.sessionId.startsWith('postcycle~') ||
+        (session.isComplete && !isScreeningSavePending(session.sessionId)) ||
+        backend is! AssessmentEligibilityReader) {
+      return true;
+    }
+    try {
+      return await (backend as AssessmentEligibilityReader)
+          .canOpenAssessment(session)
+          .timeout(writeTimeout);
+    } on Exception {
+      return false;
+    }
   }
 
   Future<ScreeningSession> startScreening() async {

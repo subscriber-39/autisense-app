@@ -11,7 +11,6 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/support_models.dart';
 import 'assessment_service.dart';
 import '../../core/startup/startup_diagnostics.dart';
-import 'progress_service.dart';
 
 class SupportNotifications {
   SupportNotifications({
@@ -27,6 +26,7 @@ class SupportNotifications {
   String? _activeOwner;
   Future<void> _queue = Future.value();
   int _epoch = 0;
+  (String, String, int, int, String)? _scheduled;
   static const details = NotificationDetails(
     android: AndroidNotificationDetails(
       'care_reminders',
@@ -61,6 +61,14 @@ class SupportNotifications {
     );
   }
 
+  Future<bool?> permissionEnabled() async {
+    return plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.areNotificationsEnabled();
+  }
+
   Future<bool> requestPermission() async {
     await initialize();
     final android = plugin
@@ -79,13 +87,7 @@ class SupportNotifications {
   }
 
   static bool needsReminder(SupportSnapshot data, DateTime now) {
-    final c = data.latest;
-    if (c == null || !data.preferences.daily || data.fromCache) return false;
-    final day = c.calendarDay(now);
-    return day >= 1 &&
-        day <= 15 &&
-        data.days[c.cycleId]?[day]?.complete(c.schedule[day - 1].length) !=
-            true;
+    return data.preferences.daily;
   }
 
   Future<void> cancel() {
@@ -98,6 +100,7 @@ class SupportNotifications {
 
   Future<void> _cancel() async {
     _activeOwner = null;
+    _scheduled = null;
     await plugin.cancelAll();
   }
 
@@ -112,6 +115,27 @@ class SupportNotifications {
     });
   }
 
+  static tz.TZDateTime nextDailyTime(tz.TZDateTime now, int hour, int minute) {
+    final today = tz.TZDateTime(
+      now.location,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    return today.isAfter(now)
+        ? today
+        : tz.TZDateTime(
+            now.location,
+            now.year,
+            now.month,
+            now.day + 1,
+            hour,
+            minute,
+          );
+  }
+
   Future<void> _refresh(
     String owner,
     SupportSnapshot data,
@@ -119,7 +143,7 @@ class SupportNotifications {
     int epoch,
   ) async {
     final p = data.preferences;
-    if (!p.daily && !p.assessment && !p.milestone && !p.insufficient) {
+    if (!p.daily) {
       await _cancel();
       return;
     }
@@ -136,91 +160,34 @@ class SupportNotifications {
     if (_activeOwner != owner) await plugin.cancelAll();
     if (epoch != _epoch) return;
     _activeOwner = owner;
-    await plugin.cancel(id: 1);
     // Refresh the device zone after travel / a system timezone change.
     final zone =
         await (zoneLookup?.call() ??
             FlutterTimezone.getLocalTimezone().then((v) => v.identifier));
     tz.setLocalLocation(resolveZone(zone));
     if (epoch != _epoch) return;
-    if (!data.preferences.assessment) await plugin.cancel(id: 2);
-    if (!data.preferences.milestone) await plugin.cancel(id: 3);
-    if (!data.preferences.insufficient) await plugin.cancel(id: 4);
+    for (final id in [2, 3, 4]) {
+      await plugin.cancel(id: id);
+    }
     final prefs = await SharedPreferences.getInstance();
-    final copy = CareLocalizations(
-      Locale(prefs.getString('care.language') ?? 'en'),
-    );
+    final language = prefs.getString('care.language') ?? 'en';
+    final copy = CareLocalizations(Locale(language));
+    final schedule = (owner, zone, p.hour, p.minute, language);
+    if (schedule == _scheduled || epoch != _epoch) return;
+    await plugin.cancel(id: 1);
+    _scheduled = null;
     final now = tz.TZDateTime.from(clock?.call() ?? DateTime.now(), tz.local);
-    final at = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      data.preferences.hour,
-      data.preferences.minute,
+    final at = nextDailyTime(now, p.hour, p.minute);
+    if (epoch != _epoch || _activeOwner != owner) return;
+    await plugin.zonedSchedule(
+      id: 1,
+      title: 'AutiSense',
+      body: copy.text('Your app needs you'),
+      scheduledDate: at,
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
     );
-    if (needsReminder(data, now) && at.isAfter(now) && _activeOwner == owner) {
-      await plugin.zonedSchedule(
-        id: 1,
-        title: copy.text('Your daily routine'),
-        body: copy.text('Open AutiSense to review unfinished activities.'),
-        scheduledDate: at,
-        notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
-    }
-    final cycle = data.latest;
-    if (cycle == null || data.fromCache) return;
-    Future<void> once(String event, String message, int id) async {
-      final key = 'notice:$owner:$event';
-      if (prefs.getBool(key) == true ||
-          _activeOwner != owner ||
-          epoch != _epoch) {
-        return;
-      }
-      await plugin.show(
-        id: id,
-        title: 'AutiSense',
-        body: copy.text(message),
-        notificationDetails: details,
-      );
-      await prefs.setBool(key, true);
-    }
-
-    if (data.preferences.assessment &&
-        cycle.assessmentUnlocked(data.days[cycle.cycleId] ?? {}, now) &&
-        !data.assessments.any((a) => a.cycleId == cycle.cycleId)) {
-      await once(
-        'assessment:${cycle.cycleId}',
-        'Your activity-cycle reflection is available.',
-        2,
-      );
-    }
-    if (data.preferences.milestone) {
-      for (final milestone in ProgressService().milestones(data, now)) {
-        await once(
-          'milestone:$milestone',
-          'You have reached an activity milestone. Open the app to view it.',
-          3,
-        );
-      }
-    }
-    if (data.preferences.insufficient &&
-        policy.configured &&
-        data.assessments.length >= 2) {
-      final latest = data.assessments.last;
-      final comparison = AssessmentComparison(
-        data.assessments[data.assessments.length - 2],
-        latest,
-      );
-      if (policy.classify(comparison.percent) ==
-          AssessmentOutcome.noImprovement) {
-        await once(
-          'reflection:${latest.cycleId}',
-          'Review your development reflection and professional-support options.',
-          4,
-        );
-      }
-    }
+    _scheduled = schedule;
   }
 }

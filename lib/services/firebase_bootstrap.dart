@@ -8,6 +8,8 @@ import '../state/app_state.dart';
 import 'auth_service.dart';
 import 'firestore_service.dart';
 import '../support/services/support_repository.dart';
+import '../support/services/personalized_activity_routine.dart';
+import '../support/services/routine_time_authority.dart';
 
 import 'dart:async';
 
@@ -29,6 +31,9 @@ Future<AppState> initializeFirebaseServices() async {
     authService: FirebaseAuthService(auth),
     store: FirebaseFirestoreService(db),
     supportRepository: FirebaseSupportRepository(db),
+    personalizedRoutines: PersonalizedRoutineStore(
+      timeAuthority: FirestoreRoutineTimeAuthority(db),
+    ),
   );
   // Device preferences must not hold authentication behind a platform read.
   unawaited(state.restorePreferences());

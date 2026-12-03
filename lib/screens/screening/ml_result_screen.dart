@@ -1,6 +1,8 @@
 import 'package:autism_care_app/core/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/screening_dates.dart';
+
 import '../../ai/models/ml_screening_result.dart';
 import '../../ai/services/ml_result_controller.dart';
 import '../../core/constants/app_strings.dart';
@@ -12,6 +14,8 @@ import '../../widgets/primary_button.dart';
 import '../combined_result/combined_result_screen.dart';
 import '../../ai/models/questionnaire_result_contract.dart';
 import 'project_rubric_screen.dart';
+import '../../support/services/personalized_activity_routine.dart';
+import '../progress/screening_progress_comparison.dart';
 
 class MLResultScreen extends StatefulWidget {
   const MLResultScreen({
@@ -27,10 +31,15 @@ class MLResultScreen extends StatefulWidget {
 
 class _MLResultScreenState extends State<MLResultScreen> {
   MLResultController? controller;
+  Future<MLScreeningResult?>? baselineResult;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final state = AppScope.of(context);
+    if (controller == null &&
+        PersonalizedRoutine.isAssessmentSessionId(widget.session.sessionId)) {
+      baselineResult = _loadBaseline(state);
+    }
     controller ??= MLResultController(
       session: widget.session,
       store: state.store,
@@ -45,6 +54,54 @@ class _MLResultScreenState extends State<MLResultScreen> {
           (!QuestionnaireResults.accepts(widget.session) ||
               state.selectedChild?.id == widget.session.childId),
     )..run();
+  }
+
+  Future<MLScreeningResult?> _loadBaseline(AppState state) async {
+    final session = widget.session;
+    try {
+      var id = PersonalizedRoutine.assessmentBaselineId(session.sessionId);
+      if (id == null || session.sessionId.startsWith('postcycle~v_')) {
+        final routines = await state.personalizedRoutines.load(
+          '${session.parentId}/${session.childId}',
+        );
+        id =
+            routines
+                    .where(
+                      (r) => r.assessmentSessionIds.contains(session.sessionId),
+                    )
+                    .firstOrNull
+                    ?.snapshot['baselineSessionId']
+                as String?;
+      }
+      if (!mounted ||
+          state.user?.uid != session.parentId ||
+          state.selectedChild?.id != session.childId ||
+          id == null) {
+        return null;
+      }
+      final baseline = state.sessionById(id);
+      if (baseline == null ||
+          !baseline.isComplete ||
+          baseline.parentId != session.parentId ||
+          baseline.childId != session.childId ||
+          baseline.questionnaireVersion != session.questionnaireVersion) {
+        return null;
+      }
+      final result = await state.store
+          .loadMLResult(baseline)
+          .timeout(state.writeTimeout);
+      return result != null &&
+              result.isDomainML &&
+              result.sessionId == baseline.sessionId &&
+              result.parentId == baseline.parentId &&
+              result.childId == baseline.childId &&
+              result.questionnaireVersion == baseline.questionnaireVersion
+          ? result
+          : null;
+    } catch (_) {
+      // The current result remains readable when its comparison is unavailable.
+      return null;
+    }
   }
 
   @override
@@ -67,6 +124,12 @@ class _MLResultScreenState extends State<MLResultScreen> {
                 widget.childName,
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
+              AppText(
+                ScreeningDates.display(
+                  widget.session,
+                  locale: Localizations.localeOf(context).toLanguageTag(),
+                ),
+              ),
               const SizedBox(height: 16),
               if (c.busy) ...[
                 const LinearProgressIndicator(),
@@ -79,6 +142,33 @@ class _MLResultScreenState extends State<MLResultScreen> {
               ],
               if (c.status == MLResultStatus.ready && c.result != null)
                 MLResultDetails(result: c.result!),
+              if (c.status == MLResultStatus.ready &&
+                  c.result != null &&
+                  baselineResult != null)
+                FutureBuilder<MLScreeningResult?>(
+                  future: baselineResult,
+                  builder: (context, snapshot) {
+                    final baseline = snapshot.data;
+                    if (baseline == null) return const SizedBox.shrink();
+                    final current = c.result!;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const AppText(
+                          'Original screening compared with this assessment',
+                        ),
+                        for (final item in current.domains.entries)
+                          if (baseline.domains[item.key] case final previous?)
+                            AppText(
+                              '${item.key.name}: ${previous.riskScore}/10 → ${item.value.riskScore}/10',
+                            ),
+                        const AppText(
+                          'Score changes do not establish clinical improvement.',
+                        ),
+                      ],
+                    );
+                  },
+                ),
               if (c.message != null)
                 InfoCard(
                   title: 'Saved screening',
@@ -107,10 +197,24 @@ class _MLResultScreenState extends State<MLResultScreen> {
                   label: c.result!.referralRecommended
                       ? 'View Referral Options'
                       : 'View Progress',
-                  onPressed: () => Navigator.pop(
-                    context,
-                    c.result!.referralRecommended ? 3 : 2,
-                  ),
+                  onPressed: () async {
+                    if (c.result!.referralRecommended) {
+                      Navigator.pop(context, 3);
+                    } else if (PersonalizedRoutine.isAssessmentSessionId(
+                      widget.session.sessionId,
+                    )) {
+                      await Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ScreeningProgressComparisonScreen(
+                            assessment: widget.session,
+                          ),
+                        ),
+                      );
+                    } else {
+                      Navigator.pop(context, 2);
+                    }
+                  },
                 )
               else if (!c.busy && !QuestionnaireResults.accepts(widget.session))
                 PrimaryButton(

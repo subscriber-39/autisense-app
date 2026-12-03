@@ -9,6 +9,7 @@ import '../../ai/models/ml_screening_result.dart';
 import '../../ai/models/questionnaire_result_contract.dart';
 import '../models/support_models.dart';
 import 'progress_service.dart';
+import '../../services/screening_dates.dart';
 
 class ReportSection {
   const ReportSection(this.title, this.lines, {this.rows = const []});
@@ -25,6 +26,7 @@ class CareReport {
     required this.createdAt,
     this.dateOfBirth,
     this.results = const [],
+    this.metrics,
   });
   static const disclaimer =
       'AutiSense is a screening and support tool. It does not provide a medical '
@@ -38,6 +40,7 @@ class CareReport {
   final List<ScreeningSession> screenings;
   final List<MLScreeningResult> results;
   final SupportSnapshot support;
+  final ProgressMetrics? metrics;
   final DateTime createdAt;
   String _age(DateTime birth) {
     final months = ChildProfile.ageInMonths(birth, createdAt);
@@ -94,7 +97,7 @@ class CareReport {
         .firstOrNull;
     const labels = ['Low', 'No ASD Indicators', 'Mild', 'Moderate', 'Severe'];
     return [
-      'Screening date: ${session.completedAt == null ? 'Not recorded' : _date(session.completedAt!)}',
+      'Screening date: ${session.isComplete ? ScreeningDates.display(session) : 'Not recorded'}',
       'Status: ${session.isComplete ? 'Completed' : 'In progress'}',
       if (saved != null) ...[
         if (saved.referralRecommended) 'Referral recommended.',
@@ -150,9 +153,8 @@ class CareReport {
         'Screening can help you understand areas where your child may benefit from support. Discuss any concerns with a qualified healthcare professional.',
     ]),
     ReportSection('Activity Summary', [
-      'Activities completed: ${support.totalExercises}',
-      'Current streak: ${ProgressService().streak(support, createdAt)} days',
-      'Check-ins completed: ${support.assessments.length}',
+      'Activities completed: ${metrics?.activities ?? support.totalExercises}',
+      'Current streak: ${metrics?.streak ?? 0} days',
       for (final a in support.assessments)
         'Recorded check-in score (${_date(a.createdAt)}): ${a.total}/30',
       if (support.assessments.isNotEmpty) 'Check-in scores are saved for review and do not indicate improvement or a change in care.',

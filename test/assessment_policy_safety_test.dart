@@ -205,6 +205,14 @@ void main() {
         controller.policy.classify(controller.comparison?.percent),
         isNull,
       );
+      expect(find.text('Milestones'), findsNothing);
+      expect(find.text('10 Exercises Done'), findsNothing);
+      expect(
+        find.text(
+          'Your milestones will appear as activity records accumulate.',
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       controller.dispose();

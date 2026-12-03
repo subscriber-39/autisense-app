@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../services/screening_dates.dart';
+
 import '../../core/l10n/app_localizations.dart';
 import '../../models/screening_session.dart';
 import '../../services/project_screening_rubric.dart';
@@ -45,12 +47,19 @@ class ScreeningLandingSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final completed = state.sessions.where((s) => s.isComplete).toList()
-      ..sort(
-        (a, b) => (b.completedAt ?? b.startedAt).compareTo(
-          a.completedAt ?? a.startedAt,
-        ),
-      );
+    final child = state.selectedChild;
+    final parentId = state.user?.uid;
+    final completed =
+        state.sessions
+            .where(
+              (s) =>
+                  s.parentId == parentId &&
+                  s.childId == child?.id &&
+                  s.isComplete &&
+                  !state.isScreeningSavePending(s.sessionId),
+            )
+            .toList()
+          ..sort(ScreeningDates.compareNewest);
     final latest = completed.firstOrNull;
     ProjectRubricResult? result;
     if (latest != null) {
@@ -87,10 +96,10 @@ class ScreeningLandingSummary extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 AppText(
-                  latest.completedAt == null
-                      ? 'Completed'
-                      : MaterialLocalizations.of(context)
-                            .formatMediumDate(latest.completedAt!),
+                  ScreeningDates.display(
+                    latest,
+                    locale: Localizations.localeOf(context).toLanguageTag(),
+                  ),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
@@ -250,8 +259,10 @@ class _SavedDomainSummaryState extends State<_SavedDomainSummary> {
             ),
             const SizedBox(height: 6),
             Text(
-              MaterialLocalizations.of(context)
-                  .formatMediumDate(widget.session.completedAt!),
+              ScreeningDates.display(
+                widget.session,
+                locale: Localizations.localeOf(context).toLanguageTag(),
+              ),
             ),
             if (snapshot.connectionState == ConnectionState.waiting)
               const Padding(

@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/child_profile.dart';
 import '../models/screening_session.dart';
 import 'auth_service.dart';
 import '../ai/models/ml_screening_result.dart';
+import '../support/services/personalized_activity_routine.dart';
 
 class StoreSnapshot<T> {
   const StoreSnapshot(
@@ -31,7 +33,19 @@ abstract interface class FirestoreService {
   String newId();
 }
 
-class FirebaseFirestoreService implements FirestoreService {
+abstract interface class AssessmentEligibilityReader {
+  Future<bool> canOpenAssessment(ScreeningSession session);
+}
+
+class AssessmentEligibilityException implements Exception {
+  const AssessmentEligibilityException();
+
+  static const message =
+      'Your routine history is saved. This assessment requires verified eligibility. Check your connection and try again.';
+}
+
+class FirebaseFirestoreService
+    implements FirestoreService, AssessmentEligibilityReader {
   FirebaseFirestoreService(this.db);
   final FirebaseFirestore db;
   DocumentReference<Map<String, dynamic>> _ml(
@@ -143,10 +157,78 @@ class FirebaseFirestoreService implements FirestoreService {
           .doc(child.id)
           .set(child.toMap(), SetOptions(merge: true));
   @override
-  Future<void> saveSession(ScreeningSession session) =>
-      _children(session.parentId)
-          .doc(session.childId)
-          .collection('screening_sessions')
-          .doc(session.sessionId)
-          .set(session.toMap());
+  Future<void> saveSession(ScreeningSession session) async {
+    final ref = _children(session.parentId)
+        .doc(session.childId)
+        .collection('screening_sessions')
+        .doc(session.sessionId);
+    final data = session.toMap();
+    if (!session.isComplete ||
+        !PersonalizedRoutine.isAssessmentSessionId(session.sessionId)) {
+      await ref.set(data);
+      return;
+    }
+    await db.runTransaction((transaction) async {
+      final saved = (await transaction.get(ref)).data();
+      if (saved == null || saved['isComplete'] != true) {
+        transaction.set(ref, data);
+        return;
+      }
+      // A retry after a lost acknowledgement needs no second write.
+      final savedFields = Map<String, dynamic>.of(saved);
+      final submittedFields = Map<String, dynamic>.of(data);
+      final savedAnswers = savedFields.remove('answers');
+      final submittedAnswers = submittedFields.remove('answers') as List;
+      if (!mapEquals(savedFields, submittedFields) ||
+          savedAnswers is! List ||
+          savedAnswers.length != submittedAnswers.length) {
+        throw StateError('This assessment is already complete.');
+      }
+      for (var i = 0; i < savedAnswers.length; i++) {
+        if (!mapEquals(savedAnswers[i] as Map, submittedAnswers[i] as Map)) {
+          throw StateError('This assessment is already complete.');
+        }
+      }
+    });
+  }
+
+  @override
+  Future<bool> canOpenAssessment(ScreeningSession session) async {
+    final child = _children(session.parentId).doc(session.childId);
+    final parts = session.sessionId.split('~');
+    if (parts.length != 4) return false;
+    final key = parts[1];
+    const server = GetOptions(source: Source.server);
+    if (RegExp(r'^v_[0-9a-f]{64}$').hasMatch(key) &&
+        parts[2] == '1' &&
+        parts[3] == 'v1') {
+      final snapshot = await child
+          .collection('routine_time')
+          .doc(key)
+          .collection('days')
+          .doc('15')
+          .get(server);
+      final data = snapshot.data();
+      return !snapshot.metadata.isFromCache &&
+          !snapshot.metadata.hasPendingWrites &&
+          data?['day'] == 15 &&
+          data?['finalizedAt'] is Timestamp;
+    }
+    if (!RegExp(r'^routine-[1-9][0-9]*$').hasMatch(key) ||
+        !RegExp(r'^[0-9]+$').hasMatch(parts[2]) ||
+        !RegExp(r'^[-A-Za-z0-9_=]+$').hasMatch(parts[3])) {
+      return false;
+    }
+    final snapshot = await child
+        .collection('legacy_assessment_grants')
+        .doc(key)
+        .get(server);
+    final grant = snapshot.data();
+    return !snapshot.metadata.isFromCache &&
+        !snapshot.metadata.hasPendingWrites &&
+        grant?['parentId'] == session.parentId &&
+        grant?['childId'] == session.childId &&
+        grant?['cycleId'] == key &&
+        grant?['sessionId'] == session.sessionId;
+  }
 }

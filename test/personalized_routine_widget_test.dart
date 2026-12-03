@@ -1,5 +1,6 @@
 import 'package:autism_care_app/core/l10n/app_localizations.dart';
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -13,9 +14,65 @@ import 'personalized_fixture.dart';
 
 class _SnapshotStore extends PersonalizedRoutineStore {
   _SnapshotStore(this.snapshot);
-  final PersonalizedRoutine snapshot;
+  PersonalizedRoutine snapshot;
   @override
   Future<List<PersonalizedRoutine>> load(String owner) async => [snapshot];
+
+  @override
+  Future<PersonalizedRoutine> record(
+    String owner,
+    String id,
+    int day,
+    String activity, {
+    required String status,
+    required String comfort,
+    required String notes,
+    required DateTime now,
+  }) async {
+    final map = Map<String, dynamic>.from(
+      jsonDecode(jsonEncode(snapshot.toMap())),
+    );
+    map['receipts']['$day/$activity'] = {
+      'parentId': snapshot.snapshot['parentId'],
+      'childId': snapshot.snapshot['childId'],
+      'cycleId': id,
+      'day': day,
+      'activityId': activity,
+      'status': status,
+      'comfort': comfort,
+      'notes': notes,
+      'recordedAt': now.toUtc().toIso8601String(),
+      'completedAt': status == 'Participated'
+          ? now.toUtc().toIso8601String()
+          : null,
+    };
+    return snapshot = PersonalizedRoutine.fromMap(map);
+  }
+
+  @override
+  Future<PersonalizedRoutine> finish(
+    String owner,
+    String id,
+    int day,
+    DateTime now,
+  ) async {
+    final map = Map<String, dynamic>.from(
+      jsonDecode(jsonEncode(snapshot.toMap())),
+    );
+    map['finished']['$day'] = {
+      'status':
+          snapshot
+              .activities(day)
+              .every(
+                (activity) =>
+                    snapshot.record(day, activity)?['status'] == 'Participated',
+              )
+          ? 'completed'
+          : 'with_skips',
+      'finishedAt': now.toUtc().toIso8601String(),
+    };
+    return snapshot = PersonalizedRoutine.fromMap(map);
+  }
 }
 
 void main() {
@@ -56,7 +113,13 @@ void main() {
           ),
         ),
       );
-      await t.pumpAndSettle();
+      for (
+        var i = 0;
+        i < 20 && find.text('Day 15 of 15').evaluate().isEmpty;
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
       await t.ensureVisible(find.byKey(const ValueKey('routine-day-3')));
       await t.tap(find.byKey(const ValueKey('routine-day-3')));
       await t.pumpAndSettle();
@@ -273,6 +336,126 @@ void main() {
       expect(find.text('Responses changed: 1'), findsOneWidget);
       expect(find.text('Responses unchanged: 0'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Eligible Day 15 sensory activity saves and unlocks full assessment',
+    (t) async {
+      final dir = (await t.runAsync(
+        () => Directory.systemTemp.createTemp('routine-day15-'),
+      ))!;
+      addTearDown(() => dir.delete(recursive: true));
+      final store = PersonalizedRoutineStore(directory: () async => dir);
+      const owner = 'p/day15-child';
+      var routine = (await t.runAsync(() async {
+        var value = await store.start(
+          owner,
+          personalizedFixture(
+            parent: 'p',
+            child: 'day15-child',
+            flags: {'motor_07'},
+          ),
+          await ClientActivityCatalog.load(),
+          DateTime(2026, 11, 16),
+        );
+        for (var day = 1; day < 15; day++) {
+          final date = DateTime(2026, 11, 15 + day);
+          await store.record(
+            owner,
+            value.id,
+            day,
+            value.activities(day).single,
+            status: 'Participated',
+            comfort: 'Comfortable',
+            notes: '',
+            now: date,
+          );
+          value = await store.finish(owner, value.id, day, date);
+        }
+        return value;
+      }))!;
+      final uiStore = _SnapshotStore(routine);
+      await t.pumpWidget(
+        host(
+          PersonalizedRoutineScreen(
+            owner: owner,
+            routine: routine,
+            store: uiStore,
+            clock: () => DateTime(2026, 11, 30),
+          ),
+        ),
+      );
+      for (
+        var i = 0;
+        i < 20 && find.text('Day 15 of 15').evaluate().isEmpty;
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Day 15 of 15'), findsOneWidget);
+      for (
+        var i = 0;
+        i < 50 && find.text('Child-Led Sensory Exploration').evaluate().isEmpty;
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await t.ensureVisible(find.text('Child-Led Sensory Exploration'));
+      await t.tap(find.text('Child-Led Sensory Exploration'));
+      for (
+        var i = 0;
+        i < 20 && find.text('Record participation').evaluate().isEmpty;
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Record participation'), findsOneWidget);
+      for (
+        var i = 0;
+        i < 20 &&
+            find
+                .byKey(const ValueKey('restoring-participation'))
+                .evaluate()
+                .isNotEmpty;
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      await t.ensureVisible(find.text('Participated'));
+      await t.tap(find.text('Participated'));
+      await t.pump();
+      final save = find.widgetWithText(FilledButton, 'Save participation');
+      await t.ensureVisible(save);
+      expect(t.widget<FilledButton>(save).onPressed, isNotNull);
+      await t.tap(save);
+      for (
+        var i = 0;
+        i < 20 && find.text('Participation saved').evaluate().isEmpty;
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      routine = uiStore.snapshot;
+      expect(routine.record(15, 'motor-q7')?['status'], 'Participated');
+      await t.ensureVisible(find.text('Finish Day and Continue'));
+      final finish = find.widgetWithText(
+        FilledButton,
+        'Finish Day and Continue',
+      );
+      expect(t.widget<FilledButton>(finish).onPressed, isNotNull);
+      await t.tap(finish);
+      for (var i = 0; i < 20; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+        if (uiStore.snapshot.complete) break;
+      }
+      routine = uiStore.snapshot;
+      expect(routine.complete, isTrue);
+      expect(
+        find.widgetWithText(FilledButton, 'Open full 40-question assessment'),
+        findsOneWidget,
+      );
       expect(t.takeException(), isNull);
     },
   );

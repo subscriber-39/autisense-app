@@ -381,15 +381,9 @@ void main() {
             calls.firstWhere((c) => c.method == 'zonedSchedule').arguments
                 as Map;
         const copy = CareLocalizations(Locale('ur'));
-        expect(args['title'], copy.text('Your daily routine'));
-        expect(
-          args['body'],
-          copy.text('Open AutiSense to review unfinished activities.'),
-        );
-        expect(
-          args['body'],
-          isNot('Open AutiSense to review unfinished activities.'),
-        );
+        expect(args['title'], 'AutiSense');
+        expect(args['body'], copy.text('Your app needs you'));
+        expect(args['body'], isNot('Your app needs you'));
         expect(args['body'].toString(), isNot(contains('owner/child')));
       },
     );

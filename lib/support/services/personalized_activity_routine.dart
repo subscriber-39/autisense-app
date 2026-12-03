@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../data/screening_questions.dart';
 import '../../models/screening_session.dart';
+import 'routine_time_authority.dart';
 
 String routineDate(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
@@ -162,13 +164,67 @@ class PersonalizedRoutine {
   final Map<String, dynamic>? followUp;
   String get id => snapshot['id'];
   String get owner => '${snapshot['parentId']}/${snapshot['childId']}';
+  String? get verifiedKey => snapshot['timingKey'] as String?;
+  String get timingKey =>
+      verifiedKey ??
+      'l_${sha256.convert(utf8.encode(jsonEncode([owner, restrictedLegacyAssessmentSessionId])))}';
+  bool dayServerVerified(int day) =>
+      finished['$day']?['timeSource'] == 'firestore';
   List<String> activities(int day) =>
       List<String>.from(snapshot['days'][day - 1]['activities']);
   String date(int day) => snapshot['days'][day - 1]['date'];
   int get completedActivities => receipts.values
       .where((r) => r['status'] == 'Participated' && r['completedAt'] != null)
       .length;
-  bool get complete => finished.length == 15;
+  bool get complete =>
+      List.generate(15, (i) => '${i + 1}').every(finished.containsKey);
+
+  static String? assessmentBaselineId(String sessionId) {
+    final parts = sessionId.split('~');
+    if (parts.length != 4 || parts.first != 'postcycle') return null;
+    try {
+      return utf8.decode(base64Url.decode(parts.last));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static bool isAssessmentSessionId(String sessionId) =>
+      sessionId.startsWith('postcycle~') ||
+      sessionId.startsWith('cycleassessment-');
+
+  String get restrictedLegacyAssessmentSessionId {
+    final baseline = base64Url.encode(
+      utf8.encode(snapshot['baselineSessionId'] as String),
+    );
+    final created = DateTime.parse(snapshot['createdAt'] as String)
+        .microsecondsSinceEpoch;
+    return 'postcycle~$id~$created~$baseline';
+  }
+
+  String get assessmentSessionId {
+    if (verifiedKey case final key?) return 'postcycle~$key~1~v1';
+    // Fully completed routines created before trusted timing have no server
+    // grant. Use the normal owned-screening namespace rather than reserving a
+    // postcycle ID that Firestore must correctly reject without that grant.
+    final identity = jsonEncode([
+      owner,
+      id,
+      snapshot['createdAt'],
+      snapshot['baselineSessionId'],
+    ]);
+    return 'cycleassessment-${sha256.convert(utf8.encode(identity))}';
+  }
+
+  Set<String> get assessmentSessionIds => {
+    assessmentSessionId,
+    if (verifiedKey == null) restrictedLegacyAssessmentSessionId,
+  };
+
+  bool assessmentEligible(DateTime now) =>
+      complete &&
+      (verifiedKey == null ||
+          List.generate(15, (i) => i + 1).every(dayServerVerified));
   int get currentDay {
     for (var d = 1; d <= 15; d++) {
       if (!finished.containsKey('$d')) return d;
@@ -191,7 +247,10 @@ class PersonalizedRoutine {
       routineDate(now).compareTo(date(day)) >= 0 &&
       (day == 1 || finished.containsKey('${day - 1}'));
   bool canFinish(int day, DateTime now) =>
-      available(day, now) &&
+      available(day, now) && responsesReady(day);
+
+  bool responsesReady(int day) =>
+      (day == 1 || finished.containsKey('${day - 1}')) &&
       !finished.containsKey('$day') &&
       activities(day).every(
         (id) => [
@@ -219,9 +278,12 @@ class PersonalizedRoutine {
 
 /// Serialized atomic private storage; legacy Build 11 files are never migrated.
 class PersonalizedRoutineStore {
-  PersonalizedRoutineStore({Future<Directory> Function()? directory})
-    : directory = directory ?? getApplicationSupportDirectory;
+  PersonalizedRoutineStore({
+    Future<Directory> Function()? directory,
+    this.timeAuthority,
+  }) : directory = directory ?? getApplicationSupportDirectory;
   final Future<Directory> Function() directory;
+  final RoutineTimeAuthority? timeAuthority;
   static final revision = ValueNotifier<int>(0);
   static final Map<String, Future<void>> _queues = {};
   Future<File> file(String owner) async {
@@ -284,7 +346,7 @@ class PersonalizedRoutineStore {
 
   Future<T> _transaction<T>(
     String owner,
-    T Function(List<PersonalizedRoutine>) action,
+    Future<T> Function(List<PersonalizedRoutine>) action,
   ) async {
     final f = await file(owner);
     final previous = _queues[f.path] ?? Future<void>.value();
@@ -294,7 +356,7 @@ class PersonalizedRoutineStore {
         throw StateError('Child deletion is pending or complete.');
       }
       final all = await _read(f, owner);
-      result = action(all);
+      result = await action(all);
       await f.parent.create(recursive: true);
       final temp = File('${f.path}.tmp');
       await temp.writeAsString(
@@ -322,16 +384,45 @@ class PersonalizedRoutineStore {
     ScreeningSession baseline,
     List<Map<String, dynamic>> catalog,
     DateTime now,
-  ) => _transaction(owner, (all) {
+  ) => _transaction(owner, (all) async {
     final active = all.where((r) => !r.complete).lastOrNull;
     if (active != null) return active;
+    if (all.length >= 4) {
+      throw StateError(
+        'Four supportive routines are already saved. Please review persistent concerns with a qualified professional.',
+      );
+    }
+    if (all case [..., final previous]) {
+      if (!previous.assessmentSessionIds.contains(baseline.sessionId) ||
+          !ActivityTopicMatching.eligible(baseline, owner)) {
+        throw StateError(
+          'Complete and save the full 40-question assessment for the previous routine before starting another routine.',
+        );
+      }
+    }
+    final id = 'routine-${all.length + 1}';
+    final authority = timeAuthority;
+    final key =
+        'v_${sha256.convert(utf8.encode(jsonEncode([owner, id, baseline.sessionId])))}';
+    final anchor = authority == null
+        ? null
+        : await authority.anchor(
+            owner,
+            key,
+            1,
+            binding: (cycleId: id, baselineSessionId: baseline.sessionId),
+          );
     final snap = ActivityTopicMatching.snapshot(
       baseline,
       catalog,
-      now,
+      anchor?.startCivilDate ?? now,
       owner: owner,
-      id: 'routine-${all.length + 1}',
+      id: id,
     );
+    if (anchor != null) {
+      snap['createdAt'] = anchor.at.toIso8601String();
+      snap['timingKey'] = key;
+    }
     final r = PersonalizedRoutine.fromMap({
       'snapshot': snap,
       'snapshotHash': sha256.convert(utf8.encode(jsonEncode(snap))).toString(),
@@ -342,13 +433,13 @@ class PersonalizedRoutineStore {
   Future<PersonalizedRoutine> _update(
     String owner,
     String id,
-    void Function(Map<String, dynamic>, PersonalizedRoutine) action,
-  ) => _transaction(owner, (all) {
+    FutureOr<void> Function(Map<String, dynamic>, PersonalizedRoutine) action,
+  ) => _transaction(owner, (all) async {
     final i = all.indexWhere((r) => r.id == id);
     if (i < 0) throw StateError('Routine not found');
     final before = all[i];
     final m = Map<String, dynamic>.from(jsonDecode(jsonEncode(before.toMap())));
-    action(m, before);
+    await action(m, before);
     final next = PersonalizedRoutine.fromMap(m);
     all[i] = next;
     return next;
@@ -365,7 +456,9 @@ class PersonalizedRoutineStore {
   }) => _update(owner, id, (m, r) {
     if (day < 1 ||
         day > 15 ||
-        !r.available(day, now) ||
+        !(timeAuthority != null
+            ? day == 1 || r.finished.containsKey('${day - 1}')
+            : r.available(day, now)) ||
         r.finished.containsKey('$day') ||
         !r.activities(day).contains(activity) ||
         ![
@@ -401,11 +494,59 @@ class PersonalizedRoutineStore {
     String id,
     int day,
     DateTime now,
-  ) => _update(owner, id, (m, r) {
+  ) => _update(owner, id, (m, r) async {
     if (r.finished.containsKey('$day')) return;
-    if (!r.canFinish(day, now)) {
+    final authority = timeAuthority;
+    if (day < 1 ||
+        day > 15 ||
+        !r.responsesReady(day) ||
+        (authority == null && !r.available(day, now))) {
       throw StateError(
         'Record participation or a skip for every assigned activity first.',
+      );
+    }
+    if (r.verifiedKey != null && authority == null) {
+      throw StateError(routineOnlineMessage);
+    }
+    var finishedAt = now.toUtc();
+    if (authority != null) {
+      final anchor = await authority.anchor(
+        owner,
+        r.timingKey,
+        r.verifiedKey == null ? r.currentDay : 1,
+        binding: r.verifiedKey == null
+            ? null
+            : (
+                cycleId: r.id,
+                baselineSessionId: r.snapshot['baselineSessionId'] as String,
+              ),
+      );
+      // A legacy cycle may already contain locally finalized predecessors while
+      // its server anchor survived an interrupted migration without their day
+      // receipts. Recreate only those immutable predecessors, in order. Server
+      // date and ownership rules still authorize every receipt independently.
+      if (r.verifiedKey == null && anchor.firstDay < day) {
+        for (var previous = anchor.firstDay; previous < day; previous++) {
+          if (!r.finished.containsKey('$previous')) {
+            throw RoutineIneligibleFailure(
+              day,
+              r.date(day),
+              previousDay: previous,
+            );
+          }
+          await authority.finalize(
+            owner,
+            r.timingKey,
+            previous,
+            anchor.civilOpening(r.date(previous)),
+          );
+        }
+      }
+      finishedAt = await authority.finalize(
+        owner,
+        r.timingKey,
+        day,
+        anchor.civilOpening(r.date(day)),
       );
     }
     m['finished']['$day'] = {
@@ -415,7 +556,8 @@ class PersonalizedRoutineStore {
               .every((a) => r.record(day, a)?['status'] == 'Participated')
           ? 'completed'
           : 'with_skips',
-      'finishedAt': now.toUtc().toIso8601String(),
+      'finishedAt': finishedAt.toIso8601String(),
+      if (authority != null) 'timeSource': 'firestore',
     };
   });
   Future<PersonalizedRoutine> followUp(
