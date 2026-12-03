@@ -144,6 +144,11 @@ void main() {
       expect(assessmentCount, findsOneWidget);
       expect(find.textContaining('Q1:'), findsWidgets);
       expect(find.textContaining('Q40:'), findsOneWidget);
+      expect(find.textContaining(' -> Latest score'), findsNWidgets(4));
+      expect(find.textContaining(' | Current:'), findsNWidgets(40));
+      expect(find.textContaining(' - 15 days finalized'), findsOneWidget);
+      expect(find.textContaining('â'), findsNothing);
+      expect(find.textContaining('Ã'), findsNothing);
 
       final next = find.text('Start Next 15-Day Routine');
       await tester.ensureVisible(next);

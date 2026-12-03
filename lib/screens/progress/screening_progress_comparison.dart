@@ -456,10 +456,10 @@ class _DomainComparisonCard extends StatelessWidget {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           AppText(
-            'Original score ${domain.originalScore}/10  â†’  Latest score ${domain.currentScore}/10',
+            'Original score ${domain.originalScore}/10 -> Latest score ${domain.currentScore}/10',
           ),
           AppText(
-            '${domain.count(ResponseChangeStatus.improved)} positive changes â€¢ ${domain.count(ResponseChangeStatus.persistent)} persistent â€¢ ${domain.count(ResponseChangeStatus.newConcern)} new',
+            '${domain.count(ResponseChangeStatus.improved)} positive changes | ${domain.count(ResponseChangeStatus.persistent)} persistent | ${domain.count(ResponseChangeStatus.newConcern)} new',
           ),
           const Divider(height: 24),
           for (final item in domain.questions)
@@ -473,7 +473,7 @@ class _DomainComparisonCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   AppText(
-                    'Previous: ${item.previous ? 'Yes' : 'No'} â€¢ Current: ${item.current ? 'Yes' : 'No'}',
+                    'Previous: ${item.previous ? 'Yes' : 'No'} | Current: ${item.current ? 'Yes' : 'No'}',
                   ),
                   Row(
                     children: [
@@ -518,7 +518,7 @@ class _RoutineHistory extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           title: AppText('Routine ${index + 1}'),
           subtitle: AppText(
-            '${routines[index].snapshot['createdAt'].toString().split('T').first} â€¢ ${routines[index].complete ? '15 days finalized' : 'Day ${routines[index].currentDay} of 15'}',
+            '${routines[index].snapshot['createdAt'].toString().split('T').first} - ${routines[index].complete ? '15 days finalized' : 'Day ${routines[index].currentDay} of 15'}',
           ),
           trailing: Icon(
             routines[index].complete ? Icons.check_circle : Icons.schedule,

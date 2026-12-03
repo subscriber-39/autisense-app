@@ -108,11 +108,19 @@ class _ChildRegistrationScreenState extends State<ChildRegistrationScreen> {
 
   Future<void> pickDate() async {
     final now = DateTime.now();
+    final firstDate = ChildProfile.earliestEligibleBirthDate(now);
+    final lastDate = ChildProfile.latestEligibleBirthDate(now);
+    final current = dob;
     final selected = await showDatePicker(
       context: context,
-      initialDate: dob ?? DateTime(now.year - 3, now.month, now.day),
-      firstDate: DateTime(now.year - 18),
-      lastDate: now,
+      initialDate:
+          current != null &&
+              !current.isBefore(firstDate) &&
+              !current.isAfter(lastDate)
+          ? current
+          : DateTime(now.year - 3, now.month, now.day),
+      firstDate: firstDate,
+      lastDate: lastDate,
       helpText: context.tr('Child’s date of birth'),
     );
     if (selected != null && mounted) {

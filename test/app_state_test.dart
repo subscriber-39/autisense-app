@@ -8,12 +8,13 @@ import 'package:autism_care_app/state/app_state.dart';
 import 'fakes.dart';
 
 void main() {
-  test('Age boundaries include second birthday and include sixth and exclude seventh birthday', () {
+  test('Age boundaries include 24 through 72 completed months only', () {
     final now = DateTime(2026, 9, 8);
     expect(ChildProfile.isEligible(DateTime(2024, 9, 8), now), isTrue);
     expect(ChildProfile.isEligible(DateTime(2024, 9, 9), now), isFalse);
     expect(ChildProfile.isEligible(DateTime(2020, 9, 9), now), isTrue);
     expect(ChildProfile.isEligible(DateTime(2020, 9, 8), now), isTrue);
+    expect(ChildProfile.isEligible(DateTime(2020, 8, 8), now), isFalse);
     expect(ChildProfile.isEligible(DateTime(2019, 9, 8), now), isFalse);
     expect(
       ChildProfile.ageLabel(DateTime(2023, 10, 9), now),
