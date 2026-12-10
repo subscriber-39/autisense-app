@@ -478,17 +478,23 @@ void main() {
     expect(s['count'], 3);
   });
   test(
-    'Streak persists independently per parent across service restart',
+    'Child visits survive restart, isolate children and parents, and expire',
     () async {
       final s = AppOpenStreakStore(directory: () async => dir);
-      expect(await s.record('parent-a', start), 1);
-      expect(await s.record('parent-a', start), 1);
-      expect(
-        await AppOpenStreakStore(directory: () async => dir)
-            .record('parent-a', DateTime(2026, 11, 2)),
-        2,
-      );
-      expect(await s.record('parent-b', start), 1);
+      for (var day = 1; day <= 5; day++) {
+        final date = DateTime(2026, 11, day);
+        expect(await s.record('parent-a', 'a', date), day);
+        expect(await s.record('parent-a', 'a', date), day);
+      }
+      final restored = AppOpenStreakStore(directory: () async => dir);
+      final today = DateTime(2026, 11, 5);
+      expect(await restored.read('parent-a', 'a', today), 5);
+      expect(await restored.read('parent-a', 'b', today), 0);
+      expect(await restored.record('parent-a', 'b', today), 1);
+      expect(await restored.read('parent-b', 'a', today), 0);
+      final afterGap = DateTime(2026, 11, 7);
+      expect(await restored.read('parent-a', 'a', afterGap), 0);
+      expect(await restored.record('parent-a', 'a', afterGap), 1);
     },
   );
 }

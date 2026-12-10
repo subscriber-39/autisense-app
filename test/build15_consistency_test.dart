@@ -233,6 +233,7 @@ void main() {
         child,
         routines: routines,
         streaks: streaks,
+        now: DateTime(2026, 11, 26),
       );
       expect((await metrics('a')).streak, 0);
       final routine = await routines.start(
@@ -248,9 +249,9 @@ void main() {
         ),
         baseline.sessionId,
       );
-      await streaks.record('p', day1);
+      await streaks.record('p', 'a', day1);
       final day2 = DateTime(2026, 11, 26);
-      await streaks.record('p', day2);
+      await streaks.record('p', 'a', day2);
       for (final (number, date) in [(1, day1), (2, day2)]) {
         await routines.record(
           'p/a',
@@ -267,7 +268,7 @@ void main() {
       final a = await metrics('a');
       final b = await metrics('b');
       expect((a.activities, a.streak), (2, 2));
-      expect((b.activities, b.streak), (0, 2));
+      expect((b.activities, b.streak), (0, 0));
       final report = CareReport(
         childName: 'Synthetic QA child',
         screenings: [baseline],

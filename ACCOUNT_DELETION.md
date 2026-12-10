@@ -1,0 +1,12 @@
+# Account deletion requests
+
+Settings prepares a request after Firebase password reauthentication for the current UID. The parent must deliver the copied request through the administrator's private support channel. Build 21 has no configured recipient or in-app submission. Administrators must provide the approved contact channel before offering this workflow to parents.
+
+## Authorized administrator procedure
+
+1. Create a private case and independently verify the requester controls the account using the organization's approved identity verification process. A copied UID is a lookup value only. Never ask for a password, session token, or service-account key.
+2. Confirm the exact Firebase project and UID and inventory the parent document and all descendants, including archived children, screening results, exercise cycles and days, assessments, routine bindings and receipts, notification preferences, grants, deletion jobs or tombstones, and any other UID-linked records. Inspect configured storage or exports for that UID. The current app stores profile photos locally and has no Firebase Storage integration.
+3. Have the parent close the app on all devices. Disable the verified Auth account, revoke sessions, and allow already-issued ID tokens to expire before deletion. Check for other authorized writers and suspend writes scoped to the account during the operation.
+4. Using authorized administrative tooling, recursively delete the exact parent subtree and remove other verified UID-linked personal records. A document-only delete leaves descendants behind. Enumerate descendants again and verify absence, including orphaned subcollections, before removing the Auth account. If any step fails, record the incomplete state privately and retry the failed step.
+5. Ask the parent to clear AutiSense app storage on every device used with the account. This removes device-local routines, participation, visits, photos, cached records and app preferences, including local data for any other AutiSense account on that device. Remove or uninstall the app if needed to clear reminders, and verify reminders are gone. Previously shared PDFs and copies outside the app require separate handling.
+6. Verify Auth removal and cloud data absence, confirm the device cleanup with the parent, then close the request with an accurate description of any remaining copies or retention limits. Relaunch after local cleanup starts at onboarding or sign-in. The in-app request itself deletes no data and leaves reminders and sign-in active.

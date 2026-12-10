@@ -13,6 +13,7 @@ import '../../widgets/brand_logo.dart';
 import '../../widgets/child_archive_action.dart';
 import '../../support/widgets/notification_settings.dart';
 import '../child_registration/child_registration_screen.dart';
+import 'account_deletion_request.dart';
 
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -94,7 +95,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           future: reviewedPrivacy,
           builder: (_, snapshot) => InfoCard(
             title: snapshot.data == null ? 'Privacy information' : 'Privacy',
-            message: snapshot.data ?? 'Your account keeps your child profiles, screenings and activity records. Optional profile photos stay on this device and are never used for screening. Location is used only when you choose a nearby search. Reports are shared only when you choose to share them. Account deletion is not currently available in this version.',
+            message: snapshot.data ?? 'Your account keeps your child profiles, screenings and activity records. Optional profile photos stay on this device and are never used for screening. Location is used only when you choose a nearby search. Reports are shared only when you choose to share them. Use Delete Account to prepare a deletion request.',
           ),
         ),
         FutureBuilder<String>(
@@ -112,6 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: 'Clinical disclaimer',
           message: AppStrings.disclaimer,
         ),
+        const AccountDeletionRequest(),
         PrimaryButton(
           label: 'Log out',
           loading: busy,

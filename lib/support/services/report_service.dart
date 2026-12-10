@@ -180,18 +180,21 @@ class CareReport {
 
 class ReportService {
   static Future<List<pw.Font>>? _fonts;
+  static Future<List<pw.Font>> loadFonts() => _fonts ??= Future.wait(
+    [
+      'assets/fonts/Inter.ttf',
+      'assets/fonts/NotoSansArabic.ttf',
+    ].map((path) async => pw.Font.ttf(await rootBundle.load(path))),
+  );
+
+  static Future<pw.MemoryImage> loadLogo() async => pw.MemoryImage(
+    (await rootBundle.load('assets/branding/autisense_logo_full.png')).buffer
+        .asUint8List(),
+  );
   Future<Uint8List> generate(CareReport report) async {
-    final fonts = await (_fonts ??= Future.wait(
-      [
-        'assets/fonts/Inter.ttf',
-        'assets/fonts/NotoSansArabic.ttf',
-      ].map((path) async => pw.Font.ttf(await rootBundle.load(path))),
-    ));
+    final fonts = await loadFonts();
     final pdf = pw.Document();
-    final logo = pw.MemoryImage(
-      (await rootBundle.load('assets/branding/autisense_logo_full.png')).buffer
-          .asUint8List(),
-    );
+    final logo = await loadLogo();
     final blue = PdfColor.fromHex('#1F4E79');
     pw.Widget paragraph(String line) => pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 5),
@@ -310,10 +313,11 @@ class ReportService {
     final bytes = await generate(report).timeout(const Duration(seconds: 20));
     if (isAuthorized != null && !isAuthorized()) return;
     final date = report.createdAt.toLocal().toIso8601String().split('T').first;
-    final shared = await Printing.sharePdf(
-      bytes: bytes,
-      filename: 'AutiSense_Screening_Report_$date.pdf',
-    );
+    await shareBytes(bytes, 'AutiSense_Screening_Report_$date.pdf');
+  }
+
+  static Future<void> shareBytes(Uint8List bytes, String filename) async {
+    final shared = await Printing.sharePdf(bytes: bytes, filename: filename);
     if (!shared) throw StateError('PDF sharing was not completed');
   }
 }

@@ -22,11 +22,16 @@ class ProgressMetrics {
     String child, {
     PersonalizedRoutineStore? routines,
     AppOpenStreakStore? streaks,
+    DateTime? now,
   }) async {
     final records = await (routines ?? PersonalizedRoutineStore()).load(
       '$parent/$child',
     );
-    final streak = await (streaks ?? AppOpenStreakStore()).read(parent);
+    final streak = await (streaks ?? AppOpenStreakStore()).read(
+      parent,
+      child,
+      now ?? DateTime.now(),
+    );
     return ProgressMetrics.fromSnapshot(
       support,
       records.fold(0, (sum, r) => sum + r.completedActivities),
