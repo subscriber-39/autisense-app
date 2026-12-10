@@ -210,7 +210,7 @@ void main() {
       expect(b.receipts, isEmpty);
       final streak = AppOpenStreakStore();
       expect(
-        await streak.record('build13-native-streak', DateTime(2026, 5, 1)),
+        await streak.record('build13-native', 'child-a', DateTime(2026, 5, 1)),
         greaterThanOrEqualTo(1),
       );
       await t.pumpWidget(const SizedBox());

@@ -11,24 +11,30 @@ class AppOpenStreakStore {
     : directory = directory ?? getApplicationSupportDirectory;
   final Future<Directory> Function() directory;
   static final Map<String, Future<void>> _writes = {};
-  Future<File> _file(String parent) async {
-    if (parent.isEmpty) throw ArgumentError('Signed-in profile required');
+  Future<File> _file(String parent, String child) async {
+    if (parent.isEmpty || child.isEmpty) {
+      throw ArgumentError('Signed-in child profile required');
+    }
     final root = await directory();
     return File(
-      '${root.path}/app-open-${sha256.convert(utf8.encode(parent))}.json',
+      '${root.path}/child-open-${sha256.convert(utf8.encode(jsonEncode([parent, child])))}.json',
     );
   }
 
-  Future<int> read(String parent) async {
-    final file = await _file(parent);
+  Future<int> read(String parent, String child, DateTime now) async {
+    final file = await _file(parent, child);
     await _writes[file.path];
     if (!await file.exists()) return 0;
     final data = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-    return data['count'] as int;
+    final last = DateTime.parse(data['lastDay'] as String);
+    final gap = civilRoutineDate(now)
+        .difference(DateTime.utc(last.year, last.month, last.day))
+        .inDays;
+    return gap > 1 ? 0 : data['count'] as int;
   }
 
-  Future<int> record(String parent, DateTime localNow) async {
-    final f = await _file(parent);
+  Future<int> record(String parent, String child, DateTime localNow) async {
+    final f = await _file(parent, child);
     final previous = _writes[f.path] ?? Future<void>.value();
     var result = 0;
     final next = previous.catchError((Object _) {}).then((_) async {

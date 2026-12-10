@@ -78,7 +78,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final metrics = ProgressMetrics.fromSnapshot(
       data,
       app.personalizedCompletedCount,
-      app.appOpenStreak,
+      app.childStreak,
     );
     final cycle = data.latest;
     final scheduled =
@@ -110,7 +110,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         ),
         if (c.loading) const LinearProgressIndicator(),
         const AppText(
-          'Current streak counts daily app opens for your signed-in profile, not activity completion or a medical outcome.',
+          'Current streak counts consecutive calendar days you view this child in the app.',
         ),
         LocalActivityProgress(
           owner: '${app.user?.uid}/${app.selectedChild!.id}',
@@ -297,6 +297,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       currentSupport,
                       uid,
                       child.id,
+                      streaks: app.streaks,
+                      routines: app.personalizedRoutines,
                     ).timeout(const Duration(seconds: 15));
                     final loaded = await Future.wait(
                       sessions

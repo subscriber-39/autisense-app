@@ -150,7 +150,7 @@ class HomeScreen extends StatelessWidget {
                       LucideIcons.circleCheck,
                     ),
                     (
-                      '${context.number(state.appOpenStreak)} ${context.tr(state.appOpenStreak == 1 ? 'day' : 'days')}',
+                      '${context.number(state.childStreak)} ${context.tr(state.childStreak == 1 ? 'day' : 'days')}',
                       'Current streak',
                       LucideIcons.flame,
                     ),

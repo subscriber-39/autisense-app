@@ -3,132 +3,17 @@ import 'package:flutter/material.dart';
 import '../../ai/models/ml_screening_result.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/l10n/app_localizations.dart';
-import '../../data/screening_questions.dart';
-import '../../models/screening_question.dart';
+import '../../models/screening_response_comparison.dart';
 import '../../models/screening_session.dart';
 import '../../state/app_state.dart';
 import '../../support/screens/personalized_routine_screen.dart';
 import '../../support/services/client_activity_catalog.dart';
+import '../../support/services/comparison_report_service.dart';
 import '../../support/services/personalized_activity_routine.dart';
 import '../../widgets/info_card.dart';
 import '../../widgets/primary_button.dart';
 
-enum ResponseChangeStatus {
-  improved('Positive response change'),
-  persistent('Persistent concern'),
-  newConcern('Newly reported concern'),
-  unchanged('Unchanged without concern');
-
-  const ResponseChangeStatus(this.label);
-  final String label;
-}
-
-class QuestionResponseComparison {
-  const QuestionResponseComparison({
-    required this.question,
-    required this.previous,
-    required this.current,
-    required this.status,
-  });
-  final ScreeningQuestion question;
-  final bool previous, current;
-  final ResponseChangeStatus status;
-}
-
-class DomainResponseComparison {
-  const DomainResponseComparison(this.domain, this.questions);
-  final ScreeningDomain domain;
-  final List<QuestionResponseComparison> questions;
-  int get originalScore => questions
-      .where((item) => item.previous == item.question.riskResponse)
-      .length;
-  int get currentScore => questions
-      .where((item) => item.current == item.question.riskResponse)
-      .length;
-  int count(ResponseChangeStatus status) =>
-      questions.where((item) => item.status == status).length;
-}
-
-class ScreeningResponseComparison {
-  const ScreeningResponseComparison(this.original, this.current, this.domains);
-  final ScreeningSession original, current;
-  final List<DomainResponseComparison> domains;
-  int count(ResponseChangeStatus status) =>
-      domains.fold(0, (sum, domain) => sum + domain.count(status));
-  int get remainingConcerns =>
-      domains.fold(0, (sum, domain) => sum + domain.currentScore);
-
-  static ScreeningResponseComparison? create(
-    ScreeningSession original,
-    ScreeningSession current,
-  ) {
-    if (!_valid(original) ||
-        !_valid(current) ||
-        original.parentId != current.parentId ||
-        original.childId != current.childId ||
-        original.questionnaireVersion != current.questionnaireVersion) {
-      return null;
-    }
-    final before = {
-      for (final answer in original.answers) answer.questionNumber: answer,
-    };
-    final after = {
-      for (final answer in current.answers) answer.questionNumber: answer,
-    };
-    return ScreeningResponseComparison(original, current, [
-      for (final domain in ScreeningDomain.values)
-        DomainResponseComparison(domain, [
-          for (final question in ScreeningQuestions.all)
-            if (question.domain == domain)
-              _compare(
-                question,
-                before[question.number]!,
-                after[question.number]!,
-              ),
-        ]),
-    ]);
-  }
-
-  static bool _valid(ScreeningSession session) {
-    if (!session.isComplete ||
-        session.completedAt == null ||
-        session.questionnaireVersion != ScreeningQuestions.version ||
-        session.answers.length != ScreeningQuestions.count) {
-      return false;
-    }
-    final answers = {
-      for (final answer in session.answers) answer.questionNumber: answer,
-    };
-    return answers.length == ScreeningQuestions.count &&
-        ScreeningQuestions.all.every((question) {
-          final answer = answers[question.number];
-          return answer != null &&
-              answer.domain == question.domain &&
-              answer.questionText == question.text;
-        });
-  }
-
-  static QuestionResponseComparison _compare(
-    ScreeningQuestion question,
-    ScreeningAnswer previous,
-    ScreeningAnswer current,
-  ) {
-    final beforeConcern = previous.response == question.riskResponse;
-    final currentConcern = current.response == question.riskResponse;
-    final status = switch ((beforeConcern, currentConcern)) {
-      (true, false) => ResponseChangeStatus.improved,
-      (true, true) => ResponseChangeStatus.persistent,
-      (false, true) => ResponseChangeStatus.newConcern,
-      (false, false) => ResponseChangeStatus.unchanged,
-    };
-    return QuestionResponseComparison(
-      question: question,
-      previous: previous.response,
-      current: current.response,
-      status: status,
-    );
-  }
-}
+export '../../models/screening_response_comparison.dart';
 
 class ScreeningProgressComparisonScreen extends StatefulWidget {
   const ScreeningProgressComparisonScreen({
@@ -159,8 +44,18 @@ class _ComparisonData {
 
 class _ScreeningProgressComparisonScreenState
     extends State<ScreeningProgressComparisonScreen> {
+  static const _clearGuidance =
+      'No additional activities are suggested from this questionnaire. Continue ordinary developmental support and consult a qualified professional whenever you have concerns.';
+  static const _professionalGuidance =
+      'The screening responses continue to indicate persistent concerns. We recommend consulting a qualified child psychiatrist or developmental healthcare professional for further evaluation.';
+  static const _nextRoutine = 'Start Next 15-Day Routine';
+  static const _referral = 'View Referral Options';
+  static const _disclaimer =
+      'Response changes do not establish clinical improvement or treatment effectiveness. AutiSense is a screening and support tool, not a medical diagnosis.';
   Future<_ComparisonData>? data;
   bool starting = false;
+  bool exporting = false;
+  String? exportError;
   String? error;
 
   @override
@@ -293,6 +188,46 @@ class _ScreeningProgressComparisonScreenState
     }
   }
 
+  Future<void> _export(
+    _ComparisonData loaded,
+    ScreeningResponseComparison comparison,
+    List<String> nextSteps,
+  ) async {
+    final app = AppScope.of(context);
+    final child = app.selectedChild;
+    final assessment = widget.assessment;
+    bool authorized() =>
+        mounted &&
+        app.user?.uid == assessment.parentId &&
+        app.selectedChild?.id == assessment.childId &&
+        identical(widget.assessment, assessment);
+    if (exporting || child == null || !authorized()) return;
+    setState(() {
+      exporting = true;
+      exportError = null;
+    });
+    try {
+      final report = ComparisonReport(
+        child: child,
+        comparison: comparison,
+        routines: loaded.routines,
+        routineIndex: loaded.linkedIndex,
+        nextSteps: nextSteps,
+        disclaimer: _disclaimer,
+      );
+      await ComparisonReportService().share(report, isAuthorized: authorized);
+    } catch (_) {
+      if (authorized()) {
+        setState(
+          () => exportError =
+              'Could not share the progress report. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const AppText('Screening progress comparison')),
@@ -353,6 +288,17 @@ class _ScreeningProgressComparisonScreenState
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               AppText('Completed assessments: ${loaded.assessmentCount}'),
+              PrimaryButton(
+                label: 'Download Progress Report (PDF)',
+                loading: exporting,
+                onPressed: () => _export(loaded, comparison, [
+                  if (remaining == 0) _clearGuidance,
+                  if (remaining > 0 && fourComplete) _professionalGuidance,
+                  if (canStart && !fourComplete) _nextRoutine,
+                  if (remaining > 0) _referral,
+                ]),
+              ),
+              if (exportError != null) AppText(exportError!),
               InfoCard(
                 title: improved == 0
                     ? 'Previously identified concerns remain'
@@ -396,32 +342,32 @@ class _ScreeningProgressComparisonScreenState
               if (remaining == 0)
                 const InfoCard(
                   title: 'No screening concerns remain in these responses',
-                  message: 'No additional activities are suggested from this questionnaire. Continue ordinary developmental support and consult a qualified professional whenever you have concerns.',
+                  message: _clearGuidance,
                 )
               else if (fourComplete)
                 InfoCard(
                   title: 'Professional review recommended',
-                  message: 'The screening responses continue to indicate persistent concerns. We recommend consulting a qualified child psychiatrist or developmental healthcare professional for further evaluation.',
+                  message: _professionalGuidance,
                   child: TextButton(
                     onPressed: () => routineReferral(context),
-                    child: const AppText('View Referral Options'),
+                    child: const AppText(_referral),
                   ),
                 )
               else if (canStart)
                 PrimaryButton(
-                  label: 'Start Next 15-Day Routine',
+                  label: _nextRoutine,
                   loading: starting,
                   onPressed: () => _startNext(loaded),
                 ),
               if (remaining > 0 && !fourComplete)
                 TextButton(
                   onPressed: () => routineReferral(context),
-                  child: const AppText('View Referral Options'),
+                  child: const AppText(_referral),
                 ),
               if (error != null) AppText(error!),
               const InfoCard(
                 title: 'Non-diagnostic comparison',
-                message: 'Response changes do not establish clinical improvement or treatment effectiveness. AutiSense is a screening and support tool, not a medical diagnosis.',
+                message: _disclaimer,
               ),
             ],
           );

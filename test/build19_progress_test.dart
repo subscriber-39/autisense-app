@@ -12,6 +12,7 @@ import 'package:autism_care_app/support/services/client_activity_catalog.dart';
 import 'package:autism_care_app/support/services/personalized_activity_routine.dart';
 import 'package:autism_care_app/support/services/routine_time_authority.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'build8_ensemble_integration_test.dart' show ensembleResult;
@@ -271,7 +272,7 @@ void main() {
       parent: 'parent-a',
       child: 'child-a',
       id: 'initial',
-      flags: {'motor_02'},
+      flags: {'motor_02', 'social_01'},
     );
     final routine = (await tester.runAsync(() async {
       var value = await routines.start(
@@ -307,7 +308,8 @@ void main() {
       parent: 'parent-a',
       child: 'child-a',
       id: routine.assessmentSessionId,
-      flags: {'motor_02'},
+      flags: {'motor_02', 'cognitive_01'},
+      completed: DateTime.utc(2026, 1, 16, 12),
     ).copyWith(classifierVersion: EnsembleModels.sessionMethod);
     final backend = FakeFirestoreService()
       ..children[owner] = testChild()
@@ -357,6 +359,42 @@ void main() {
         .map((widget) => widget.data)
         .join('\n');
     expect(comparisonText, isNot(contains(RegExp(r'â|Ã|€|ç'))));
+
+    const printing = MethodChannel('net.nfet.printing');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final shares = <MethodCall>[];
+    messenger.setMockMethodCallHandler(printing, (call) async {
+      shares.add(call);
+      return 1;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(printing, null));
+    final export = find.text('Download Progress Report (PDF)');
+    await tester.ensureVisible(export);
+    await tester.tap(export);
+    await tester.pumpAndSettle();
+    expect(shares, hasLength(1));
+    expect(shares.single.method, 'sharePdf');
+    final payload = shares.single.arguments as Map;
+    expect(payload['name'], 'AutiSense_Progress_Comparison.pdf');
+    final bytes = payload['doc'] as Uint8List;
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    const samplePath = String.fromEnvironment('AUTISENSE_QA_COMPARISON_PDF');
+    if (samplePath.isNotEmpty) {
+      await tester.runAsync(() => File(samplePath).writeAsBytes(bytes));
+    }
+
+    await state.addChild(testChild(id: 'child-b'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(export);
+    await tester.tap(export);
+    await tester.pumpAndSettle();
+    expect(
+      shares,
+      hasLength(1),
+      reason: 'Different selected child cannot export',
+    );
+    state.selectChild('child-a');
 
     await tester.pumpWidget(
       AppScope(

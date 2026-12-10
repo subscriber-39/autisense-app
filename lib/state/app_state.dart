@@ -40,29 +40,35 @@ class AppState extends ChangeNotifier {
     this.photoDirectory,
     this.archiveStore,
     PersonalizedRoutineStore? personalizedRoutines,
+    AppOpenStreakStore? streaks,
     this.writeTimeout = const Duration(seconds: 12),
     this.startupTimeout = const Duration(seconds: 12),
-  }) : screeningService = screeningService ?? ScreeningService(),
+  }) : streaks = streaks ?? AppOpenStreakStore(),
+       screeningService = screeningService ?? ScreeningService(),
        aiInference = aiInference ?? AIInferenceService(),
        personalizedRoutines =
            personalizedRoutines ?? PersonalizedRoutineStore(),
        supportRepository = supportRepository ?? UnavailableSupportRepository() {
     PersonalizedRoutineStore.revision.addListener(_routineChanged);
   }
-  int appOpenStreak = 0, personalizedCompletedCount = 0;
+  final AppOpenStreakStore streaks;
+  final _childStreaks = <String, int>{};
+  int get childStreak => _childStreaks[selectedChild?.id] ?? 0;
+  int personalizedCompletedCount = 0;
   final PersonalizedRoutineStore personalizedRoutines;
   int _localMetricAttempt = 0;
-  Future<void> recordAppOpen() async {
-    final owner = user?.uid;
-    if (owner == null) return;
+  Future<bool> recordChildVisit(DateTime now) async {
+    final owner = user?.uid, child = selectedChild?.id, epoch = _epoch;
+    if (owner == null || child == null) return false;
     try {
-      final count = await AppOpenStreakStore().record(owner, DateTime.now());
-      if (!_disposed && user?.uid == owner) {
-        appOpenStreak = count;
+      final count = await streaks.record(owner, child, now);
+      if (!_disposed && epoch == _epoch && _childStreaks[child] != count) {
+        _childStreaks[child] = count;
         _emit();
       }
+      return true;
     } catch (_) {
-      /* Non-critical local metric never blocks authentication. */
+      return false;
     }
   }
 
@@ -314,7 +320,7 @@ class AppState extends ChangeNotifier {
     pendingWrites = false;
     saving = false;
     _user = user;
-    appOpenStreak = 0;
+    _childStreaks.clear();
     personalizedCompletedCount = 0;
     authReady = true;
     loadingParent = user != null;
@@ -338,7 +344,6 @@ class AppState extends ChangeNotifier {
               return;
             }
             _user = parent;
-            unawaited(recordAppOpen());
             loadingParent = false;
             parentError = null;
             startupLog('Parent profile ready; subscribing to children');

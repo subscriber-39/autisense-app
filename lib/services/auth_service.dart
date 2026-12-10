@@ -24,7 +24,11 @@ abstract interface class AuthService {
   Future<void> signOut();
 }
 
-class FirebaseAuthService implements AuthService {
+abstract interface class AccountReauthentication {
+  Future<void> reauthenticate(String owner, String password);
+}
+
+class FirebaseAuthService implements AuthService, AccountReauthentication {
   FirebaseAuthService(this.auth);
   final firebase.FirebaseAuth auth;
   AuthUser _user(firebase.User user) => AuthUser(
@@ -70,4 +74,19 @@ class FirebaseAuthService implements AuthService {
       auth.sendPasswordResetEmail(email: email);
   @override
   Future<void> signOut() => auth.signOut();
+
+  @override
+  Future<void> reauthenticate(String owner, String password) async {
+    final user = auth.currentUser;
+    final email = user?.email;
+    if (user == null || user.uid != owner || email == null) {
+      throw StateError('Account changed');
+    }
+    final verified = await user.reauthenticateWithCredential(
+      firebase.EmailAuthProvider.credential(email: email, password: password),
+    );
+    if (verified.user?.uid != owner || auth.currentUser?.uid != owner) {
+      throw StateError('Account changed');
+    }
+  }
 }
